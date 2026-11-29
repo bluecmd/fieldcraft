@@ -1,5 +1,18 @@
 [
   {
+    "number": 1198,
+    "title": "FieldCraft 0.8.1 (format 57) cannot open designs saved by SolidCraft 0.51.2 (format 64) or 0.52.0",
+    "body": "### Observed failure\n\nFieldCraft `0.8.1` refuses `.sc` designs saved by SolidCraft `0.51.2` / `0.52.0`:\n\n```\nerror: step 1 (geometry.open): this design was saved by a newer SolidCraft (format 64); this FieldCraft reads up to 57. Update FieldCraft to open it\n```\n\n`fieldcraft-cli update --check` reports `latest: 0.8.1, newer: false`, so users on the latest stable releases of both apps cannot open current SolidCraft `.sc` designs directly in FieldCraft.\n\n*(Note: exporting via 3MF from SolidCraft imports as a single untagged face, losing B-rep face names for supports and loads.)*\n\n### Reproduction\n\n1. Save a simple part as `part.sc` using SolidCraft `0.51.2` (writes format `64`) or `0.52.0`.\n2. Run `fieldcraft-cli update --check` on FieldCraft `0.8.1` → reports `latest: 0.8.1, newer: false`.\n3. Run `fieldcraft-cli run` with `geometry.open {\"path\": \"part.sc\", \"model\": \"new\"}` → fails with the format `64 > 57` error above.\n\n### Evidence\n\n_No response_\n\n### Expected behaviour\n\n1. Cut a new FieldCraft release (or point `update --check` / docs to a compatible nightly) pinned to the latest SolidCraft release (`v0.52.0` / current format).\n2. Document the compatible FieldCraft ↔ SolidCraft version/format matrix in `README.md` or `update --check` output so users know which version pair matches.\n\n### Investigation\n\n`develop` already pins SolidCraft `v0.51.0` up to format `70`, whereas stable `0.8.1` still reads up to format `57` (and SolidCraft `0.52.0` is now released; see also #1197 for SolidCraft dependency pinning).\n\n### Version and platform\n\nFieldCraft 0.8.1 (Windows x64); SolidCraft 0.51.2 / 0.52.0 (headless CLI)",
+    "state": "open",
+    "updated_at": "2026-11-29T19:42:58Z",
+    "labels": [
+      "bug",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1198"
+  },
+  {
     "number": 1197,
     "title": "deps: SolidCraft v0.51.0 brought 60 crates FieldCraft may not need; Flatpak can't vendor solidcraft-doc",
     "body": "After the repin to SolidCraft v0.51.0 (ce7aa8d4), `Cargo.lock` went from 668 to 728 crates. Cold Windows and macOS builds now exceed their CI limits (#1196 raises them for now).\n\nThe new crates include:\n- `cadmpeg-codec-iges`, `cadmpeg-codec-usd`, `cadmpeg-measure`, `cadmpeg-tessellate`\n- `gerber_parser`, `gerber-types`\n- `resvg`, `usvg`, `fontdb`, `pdf-writer`\n- `solidcraft-views`, `solidcraft-dynamics`, `solidcraft-develop`, `solidcore-cadir`\n- `trash`, plus the icu/idna/url stack and `regex`\n\nTo do:\n1. Find which FieldCraft dependency pulls each in (`cargo tree -i <crate>`). Turn off the defaults or features FieldCraft doesn't use; where SolidCraft has no such feature, ask for one upstream.\n2. **The Flatpak build fails** (release run 46282349582, job \"Flatpak x86_64\"): `solidcraft-doc/src/appearance.rs:265` reads `../../../assets/appearances/library.rs` from outside its own crate, so the vendored copy can't compile. This is a SolidCraft packaging bug: its crates should include their assets inside the package. It doesn't block a release, since the release job doesn't wait for Flatpak, but the bundle can't be built until it's fixed.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
@@ -973,7 +986,7 @@
     "title": "Loads: bearing, hydrostatic, remote force and spatially varying pressure (M7)",
     "body": "A user doing linear static work asked for more load types. Today: force and moment (on a set or reference point), traction, pressure, gravity, body force, centrifugal, temperature (thermal strain), and mapped initial temperature or residual stress.\n\n### Missing\n- **Bearing load** on a cylindrical face: a total force distributed over the loaded half with a cosine (or parabolic) pressure, normal to the face.\n- **Hydrostatic pressure**: p = ρ g (h − z) on wetted faces from a free-surface height, zero above it.\n- **Remote force and moment**: a reference point at a picked location plus a distributing coupling to the faces, made in one step.\n- **Pressure varying in space**: a linear or tabulated field over the faces.\n\nEach written to all three decks, verified against a closed form (the resultant and its line of action; a hydrostatically loaded wall against beam theory).\n\nBolt pretension stays in M7 (`interaction.bolt`). Roadmap: M7.\n",
     "state": "open",
-    "updated_at": "2026-11-19T20:03:30Z",
+    "updated_at": "2026-11-29T19:34:30Z",
     "labels": [
       "enhancement",
       "area:solver",
@@ -987,7 +1000,7 @@
     "title": "Supports for linear static: frictionless, cylindrical, local-frame and remote displacement (M7)",
     "body": "A user doing linear static work asked for more boundary condition types. Today: fixed, displacement (global axes), symmetry (a plane, inclined allowed), springs to ground, and a reference point with kinematic or distributing coupling.\n\n### Missing, as one command each over what exists\n- **Frictionless support** on any face, curved included: zero displacement along the face normal at each node (constraint rows `n·u = 0`, the normal averaged per node from the face's geometry).\n- **Cylindrical support** on a cylindrical face: radial, axial and tangential each fixed or free, in the cylinder's own frame (from the face's axis).\n- **Displacement in a local frame**: `values` in a rectangular or cylindrical coordinate system, which the two above build on.\n- **Remote displacement**: a reference point plus a coupling to the picked faces, made in one step.\n\nEach is written to all three decks as the constraints it is made of, verified against a closed form (a pressurised thick cylinder held by a cylindrical support against Lamé, a block on a frictionless curved seat against the patch-test state).\n\nRoadmap: M7 (supports and loads for assembly investigations).\n",
     "state": "open",
-    "updated_at": "2026-11-19T20:03:31Z",
+    "updated_at": "2026-11-29T19:34:38Z",
     "labels": [
       "enhancement",
       "area:solver",
@@ -2354,14 +2367,17 @@
     "title": "Buckling results: a dedicated result type instead of frequency results with a buckling part",
     "body": "Follow-up from M15c (#150, #171, #173). Read [CONTRIBUTING.md](https://github.com/jyviko/fieldcraft/blob/develop/CONTRIBUTING.md) and comment to claim this issue before starting.",
     "state": "open",
-    "updated_at": "2026-11-07T11:45:41Z",
+    "updated_at": "2026-11-29T19:37:06Z",
     "labels": [
       "enhancement",
       "help wanted",
+      "claimed",
       "size: S",
       "area:solver"
     ],
-    "assignees": [],
+    "assignees": [
+      "AXKore"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/174"
   },
   {
