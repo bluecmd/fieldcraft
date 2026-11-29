@@ -30,7 +30,7 @@
     "title": "Need a file open button for input deck function.",
     "body": "### Observed failure\n\nDear developer,\n\nI think we need to put a file open button for input deck function.\nCurrently, I need to copy file path and paste in the text edit box.\n\n<img width=\"305\" height=\"282\" alt=\"image\" src=\"https://github.com/user-attachments/assets/c3024ad4-7363-4fc5-8a50-009b6431cdcd\" />\nThank you.\n\nBR\nFelix\n\n### Reproduction\n\n1. File - read deck\n\n### Evidence\n\n_No response_\n\n### Expected behaviour\n\nA file open button for input deck to select existing FE model.\n\n### Investigation\n\n_No response_\n\n### Version and platform\n\nv0.8.1 (c1bec5b74f), macos aarch64",
     "state": "open",
-    "updated_at": "2026-11-29T11:59:43Z",
+    "updated_at": "2026-11-29T13:28:29Z",
     "labels": [
       "bug",
       "area:io",
