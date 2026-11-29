@@ -1,5 +1,19 @@
 [
   {
+    "number": 1189,
+    "title": "Bug: Read Abaqus Deck. Could not support Chinese characters",
+    "body": "### Observed failure\n\nRead Abaqus Deck: 'OneDrive-个人/mcc_mesh.inp': No such file or directory (os error 2)\n\n### Reproduction\n\n1. file - read deck\n2. paste file path to deck input box.\n\n### Evidence\n\nChinese characters are shown as square.\n<img width=\"306\" height=\"273\" alt=\"image\" src=\"https://github.com/user-attachments/assets/4170a3f1-ec71-4842-9618-020f745fa101\" />\n\n### Expected behaviour\n\napp should support Asia characters like Chinese, Japanese, Korea.\n\n### Investigation\n\n_No response_\n\n### Version and platform\n\nv0.8.1 (c1bec5b74f), macos aarch64",
+    "state": "open",
+    "updated_at": "2026-11-29T12:16:14Z",
+    "labels": [
+      "bug",
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1189"
+  },
+  {
     "number": 1188,
     "title": "Need a file open button for input deck function.",
     "body": "### Observed failure\n\nDear developer,\n\nI think we need to put a file open button for input deck function.\nCurrently, I need to copy file path and paste in the text edit box.\n\n<img width=\"305\" height=\"282\" alt=\"image\" src=\"https://github.com/user-attachments/assets/c3024ad4-7363-4fc5-8a50-009b6431cdcd\" />\nThank you.\n\nBR\nFelix\n\n### Reproduction\n\n1. File - read deck\n\n### Evidence\n\n_No response_\n\n### Expected behaviour\n\nA file open button for input deck to select existing FE model.\n\n### Investigation\n\n_No response_\n\n### Version and platform\n\nv0.8.1 (c1bec5b74f), macos aarch64",
