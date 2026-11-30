@@ -1,5 +1,19 @@
 [
   {
+    "number": 1214,
+    "title": "Add solver for aerodynamics testings!",
+    "body": "### Current behaviour\n\nI have not tested yet nor I know if it can do simulation on aerodynamic analysis. Most good solvers are behind close sourced companies. I currently use su2 and hisa. But at various mach it fails for a common square grid fin design. \n\n### What you need and why\n\nIf there is a chance, add a good solver that is as good as star ccm+.\n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-11-30T11:49:42Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1214"
+  },
+  {
     "number": 1210,
     "title": "Settings: take SolidCraft's Appearance, Layout, Graphics and Navigation preference pages",
     "body": "FieldCraft's Settings already use SolidCraft's Preferences window from the kit (`solidcraft_ui_kit::prefs_window`: page list, search with outline, Restore Defaults, OK / Cancel / Apply), but FieldCraft has only three pages of its own: General, Privacy and Updates (`crates/ui-egui/src/settings.rs`). SolidCraft has fourteen.\n\nThe ones that apply to FieldCraft, with their size in SolidCraft (`crates/ui-egui/src/prefs/`, v0.51.0):\n\n| Page | Files | Lines |\n|---|---|---|\n| Appearance | `theme_picker.rs`, `interface.rs` | ~1,300 |\n| Layout | `panel_layout.rs` | ~950 |\n| Graphics | `graphics.rs` | ~650 |\n| Navigation | `navigation.rs`, `navbar.rs` | ~1,150 |\n| 3D mouse, Shortcuts | `mouse3d.rs`, shortcuts | ~460 + |\n\nDesign, Sketch, Tools, Security, Assistant and Plugins are CAD- or SolidCraft-specific.\n\nThese pages live in `solidcraft-ui-egui`, SolidCraft's app crate, bound to its own settings; FieldCraft may use only the kit, theme, look, registry, text and panel-layout crates (AGENTS.md, layering). `settings.rs` already records the plan: \"SolidCraft's Appearance, Layout, Graphics and Navigation pages join from the kit once their bodies and words are kit code.\"\n\nTwo ways:\n1. Move the shared pages into SolidCraft's kit over a host settings interface (a SolidCraft PR), repin, and use them in FieldCraft: one implementation for both apps.\n2. Port them into FieldCraft (MIT OR Apache-2.0, with an ATTRIBUTION.md row), wired to FieldCraft's state: faster, but two copies that drift.\n\nThe maintainer decides which; to be done later.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
