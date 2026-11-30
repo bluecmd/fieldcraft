@@ -1,5 +1,18 @@
 [
   {
+    "number": 1230,
+    "title": "RFC: low-frequency magnetostatics (2D Az, machines)",
+    "body": "Design proposal for low-frequency magnetostatics of electric machines and actuators: nodal \\(A_z\\) on planar triangles and quads, coil current density, piecewise-constant magnetization, \\(\\mathbf{B}=\\nabla\\times\\mathbf{A}\\), and force/torque by the Maxwell stress tensor. The RFC lands as `docs/rfc/0004-magnetostatics.md`; discussion of scope and the open questions goes here.\n\nThis is the first landable slice of ROADMAP M19 \"low-frequency electromagnetics\". RFC 0001 remains the high-frequency (cavity / driven) track; the two share materials' \\(\\varepsilon_r\\) and \\(\\mu_r\\) and nothing else of the discrete system.\n\n**First slice (the implementation PR):**\n\n- `Procedure::Magnetostatic {}`, `Load::CurrentDensity` (\\(J_z\\)), `BoundaryCondition::MagneticPotential` (\\(A_z\\)), in-plane `Electromagnetic.magnetization`\n- `DofKind::Az` appended to `DofKind::ALL` (model number 12) so Nédélec \\(E_1/E_2\\) indices stay bit-for-bit\n- `fem::magnetostatic` Poisson kernel with reluctivity \\(\\nu=1/(\\mu_0\\mu_r)\\)\n- `solve.magnetostatic`: sparse Cholesky, nodal \\(A_z\\) and \\(\\mathbf{B}\\), Maxwell-stress force/torque per unit depth on named element sets\n- Verification against closed forms only (docs/verification.md): magnetostatic patch, Biot–Savart of a compact current, Ampère force of two parallel wires\n- \\(\\mu_0=4\\pi\\times10^{-7}\\) (Griffiths / Jackson conventional value)\n- Abaqus, Nastran and LS-DYNA decks refuse the procedure by name\n\n**Out of this slice:** 3D Nédélec \\(\\mathbf{A}\\), nonlinear \\(B\\)–\\(H\\), eddy currents, rotor motion, stranded windings, coupled EM–thermal–structural.\n\nRelated: ROADMAP M19, RFC 0001.\n",
+    "state": "open",
+    "updated_at": "2026-11-30T21:05:33Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1230"
+  },
+  {
     "number": 1223,
     "title": "ui-egui tests: usage recording is a process-wide flag that tests flip without the lock (flaky settings cancel test)",
     "body": "`settings::tests::cancel_restores_the_snapshot_down_to_an_unanswered_question` failed in the v0.9.1 release run (46458810421, Verify (cargo xtask ci)) on `assert!(usage::enabled())` (crates/ui-egui/src/settings_tests.rs:185), after passing on #1216 and #1218 with the same code.\n\n`fieldcraft_engine::usage` keeps whether recording is on in a process-wide flag. The settings and privacy tests take `usage::TEST_LOCK` before changing it, but `ModelApp::apply_usage` (crates/ui-egui/src/privacy.rs:54) calls `usage::disable()` whenever an app's preferences do not share usage, and any other ui-egui test that builds or reconfigures an app can reach it without the lock, in parallel. So the test sees recording switched off between its click and its assertion.\n\nFix: make every path that changes the flag in tests go through the lock (or make the flag per app/session rather than per process), and add a test that builds apps in parallel while one holds recording on.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
