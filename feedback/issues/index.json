@@ -1007,7 +1007,7 @@
     "title": "Loads: bearing, hydrostatic, remote force and spatially varying pressure (M7)",
     "body": "A user doing linear static work asked for more load types. Today: force and moment (on a set or reference point), traction, pressure, gravity, body force, centrifugal, temperature (thermal strain), and mapped initial temperature or residual stress.\n\n### Missing\n- **Bearing load** on a cylindrical face: a total force distributed over the loaded half with a cosine (or parabolic) pressure, normal to the face.\n- **Hydrostatic pressure**: p = ρ g (h − z) on wetted faces from a free-surface height, zero above it.\n- **Remote force and moment**: a reference point at a picked location plus a distributing coupling to the faces, made in one step.\n- **Pressure varying in space**: a linear or tabulated field over the faces.\n\nEach written to all three decks, verified against a closed form (the resultant and its line of action; a hydrostatically loaded wall against beam theory).\n\nBolt pretension stays in M7 (`interaction.bolt`). Roadmap: M7.\n",
     "state": "open",
-    "updated_at": "2026-11-29T19:34:30Z",
+    "updated_at": "2026-11-30T13:21:01Z",
     "labels": [
       "enhancement",
       "area:solver",
