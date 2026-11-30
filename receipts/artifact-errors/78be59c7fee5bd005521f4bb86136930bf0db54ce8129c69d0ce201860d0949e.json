@@ -1,0 +1,5 @@
+{
+  "status": "blocked",
+  "manifest": "manifests/windows/dxc-package-561/3145551f7a63c966cdb36bd7e846691061329f1a/windows-dxc.mp4.json",
+  "error": "gh: Server Error (HTTP 502)\n"
+}
