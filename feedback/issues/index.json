@@ -1,5 +1,17 @@
 [
   {
+    "number": 1223,
+    "title": "ui-egui tests: usage recording is a process-wide flag that tests flip without the lock (flaky settings cancel test)",
+    "body": "`settings::tests::cancel_restores_the_snapshot_down_to_an_unanswered_question` failed in the v0.9.1 release run (46458810421, Verify (cargo xtask ci)) on `assert!(usage::enabled())` (crates/ui-egui/src/settings_tests.rs:185), after passing on #1216 and #1218 with the same code.\n\n`fieldcraft_engine::usage` keeps whether recording is on in a process-wide flag. The settings and privacy tests take `usage::TEST_LOCK` before changing it, but `ModelApp::apply_usage` (crates/ui-egui/src/privacy.rs:54) calls `usage::disable()` whenever an app's preferences do not share usage, and any other ui-egui test that builds or reconfigures an app can reach it without the lock, in parallel. So the test sees recording switched off between its click and its assertion.\n\nFix: make every path that changes the flag in tests go through the lock (or make the flag per app/session rather than per process), and add a test that builds apps in parallel while one holds recording on.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+    "state": "open",
+    "updated_at": "2026-11-30T17:12:02Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1223"
+  },
+  {
     "number": 1220,
     "title": "Plugin host: sandboxed WebAssembly command plugins on the shared craft-plugin runtime",
     "body": "### Current behaviour\n\nFieldCraft currently has no plugin host or sandboxed WebAssembly command-plugin runtime, so users cannot install or run sandboxed custom pre/post-processing, load-case generators, domain-specific checks, or custom exporters.\n\n### What you need and why\n\n### Summary\nAdd an opt-in `fieldcraft-plugin` crate (L7, alongside `fieldcraft-mcp`) implementing SolidCraft's shared `craft_plugin::PluginHost` over `Session`, so users can build sandboxed WebAssembly command plugins for FieldCraft without bypassing FieldCraft's command/undo architecture.\n\n### Motivation\nSolidCraft already factors its plugin runtime into host-independent crates (`craft-plugin` and `craft-plugin-wasm`, built on Wasmtime with no WASI, no network, fuel/memory/host-call/wall-time budgets, granted folder access only, and staged writes until commit), and FieldCraft already runs SolidCraft's declarative panel runtime in `fieldcraft-ui-egui`. Reusing those pinned shared crates lets FieldCraft gain safe, cross-platform extensibility (custom pre/post-processing, load-case generators, domain-specific checks, custom exporters) without unstable native ABIs.\n\n### Expected behaviour\n\n### Proposed Phased Design\n- **P0 — Engine preparation**: add declared `effect` (read vs edit) to `CommandSpec` (with a test ensuring every `Model` command declares it), a `Session` transaction helper so a plugin run is one undo step (rolling back cleanly on failure), and explicit `craft-plugin` / `craft-plugin-wasm` allowance in `xtask/src/layers.rs`.\n- **P1 — MVP (`fieldcraft-plugin`, behind `plugins` feature on desktop/CLI; manifest-only on `wasm32`)**: implement `PluginHost` over `Session` with `commands@0.2` and `user-storage@0.1`; sensitive permission groups (`file`, `solve`, `app`, `plugin`); commands `plugin.check`, `install`, `list`, `run`, `remove` with hash-based approval and `.wat` test fixtures.\n- **P2 / P3 — UI & Bulk Results**: menu/ribbon slots, schema-driven forms, `themes@0.1`, MCP tool exposure, declarative panels (`ui@0.1`) with unit declarations, and typed bulk `results@0.1` reads.\n- **Upstream shared-crate improvements** (in SolidCraft rather than forked): extract `craft-plugin-store`, feature-gate shader/image deps in `craft-plugin`, allow explicit units on panel values, and add optional `hosts` filtering to manifests.\n\nHappy to help implement P0 and P1 once maintainers agree on the direction and scope!\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
@@ -145,20 +157,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1188"
-  },
-  {
-    "number": 1187,
-    "title": "Bug: Read Abaqus Deck: limit reached: ~/Downloads/xxx_mesh.inp: 95 MB (at most 64 MB)",
-    "body": "### Observed failure\n\nRead Abaqus Deck: limit reached: ~/Downloads/mcc_mesh.inp: 95 MB (at most 64 MB)\n\n### Reproduction\n\nimport an existing FE model with size bigger than 64 MB.\n\n\nThank you.\n\nBR\nFelix\n\n### Evidence\n\n_No response_\n\n### Expected behaviour\n\n\nimport FE model with size around 500 MB with out warning.\n\n\n### Investigation\n\n_No response_\n\n### Version and platform\n\nv0.8.1 (c1bec5b74f), macos aarch64",
-    "state": "open",
-    "updated_at": "2026-11-29T11:55:17Z",
-    "labels": [
-      "bug",
-      "area:io",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1187"
   },
   {
     "number": 1185,
