@@ -375,14 +375,17 @@
     "title": "lbm-gpu: one definition for the constants native.rs and lbm.wgsl both write (WG, KIND_*, FACE_*, OUTLET)",
     "body": "Hand-off from the parked LBM work (2026-11-26). Left as a follow-up by the Spalart–Allmaras GPU port (#1125), which already moved its own constants to WGSL overrides.\n\n## Goal\nEach constant the device kernels and the Rust host share has one definition, so the two can never disagree.\n\n## Current state\nThese are written twice, once in `crates/lbm-gpu/src/native.rs` and once in `crates/lbm-gpu/src/lbm.wgsl` (develop dfb2b76c):\n\n| constant | native.rs | lbm.wgsl |\n|---|---|---|\n| `WG` (workgroup size, 256) | :17 | :165 |\n| `KIND_PULL`, `KIND_BOUNCE`, `KIND_REFLECT`, `KIND_OPEN` (0–3) | :21–24 | :166–169 |\n| `OUTLET` (words per outlet record) | :33, from `fieldcraft_lbm::memory::DEVICE_OUTLET_WORDS` | :2193, a literal 20 |\n| `FACE_NONE`, `FACE_SOLID`, `FACE_HELD`, `FACE_FLUX` (0–3) | :513–516 | :3039–3042 |\n\n`OUTLET` is the risky one: the host derives it from the CPU crate, the shader hard-codes 20. #1125 shows the pattern to follow: pipeline-overridable constants (`override` in WGSL, set from Rust when the pipeline is built; `lbm.wgsl:97–112` already has several).\n\n## Verified\nNothing; there is no test that the two copies agree.\n\n## Next step\n1. A failing test first: build the pipeline and read back a value that depends on `OUTLET` (or assert at pipeline creation that the shader's constants match the host's).\n2. Make the shader's copies `override` constants (WGSL allows an override expression in `@workgroup_size`) and pass them from `native.rs`.\n3. Run `cargo test -p fieldcraft-lbm-gpu --test wgsl_validate` and the verification suite on a real GPU, and name it in the PR.\n\n## Effort\nS: 2–4 agent-hours; lavapipe in CI covers correctness, one real-GPU run for the PR.\n\n## Blockers\nNone. A contributor with any Vulkan or Metal GPU can take it.\n\n## Papers\nNone; WGSL spec, §\"Pipeline-overridable constants\".\n",
     "state": "open",
-    "updated_at": "2026-11-26T12:59:44Z",
+    "updated_at": "2026-11-30T20:04:41Z",
     "labels": [
       "help wanted",
+      "claimed",
       "size: S",
       "area:cfd",
       "needs-triage"
     ],
-    "assignees": [],
+    "assignees": [
+      "jb510"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1155"
   },
   {
