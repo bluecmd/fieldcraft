@@ -4,9 +4,10 @@
   "agent": "contour-animation-agent",
   "branch": "cfd/curved-cht-631",
   "issue": 631,
-  "status": "posted",
+  "status": "blocked",
   "head_sha": "d396e8096ce62a04eb4c1d1eb9bddf3daea5fab3",
   "pr": "https://github.com/tangency-labs/fieldcraft/pull/715",
   "media": "pending",
-  "updated_at": "2026-10-25T17:45:56.346Z"
+  "updated_at": "2026-11-30T00:45:48.871Z",
+  "error": "gh: No server is currently available to service your request. Sorry about that. Please try resubmitting your request and contact us if the problem persists. (HTTP 503)\n"
 }
