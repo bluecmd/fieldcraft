@@ -1,5 +1,18 @@
 [
   {
+    "number": 1220,
+    "title": "Plugin host: sandboxed WebAssembly command plugins on the shared craft-plugin runtime",
+    "body": "### Current behaviour\n\nFieldCraft currently has no plugin host or sandboxed WebAssembly command-plugin runtime, so users cannot install or run sandboxed custom pre/post-processing, load-case generators, domain-specific checks, or custom exporters.\n\n### What you need and why\n\n### Summary\nAdd an opt-in `fieldcraft-plugin` crate (L7, alongside `fieldcraft-mcp`) implementing SolidCraft's shared `craft_plugin::PluginHost` over `Session`, so users can build sandboxed WebAssembly command plugins for FieldCraft without bypassing FieldCraft's command/undo architecture.\n\n### Motivation\nSolidCraft already factors its plugin runtime into host-independent crates (`craft-plugin` and `craft-plugin-wasm`, built on Wasmtime with no WASI, no network, fuel/memory/host-call/wall-time budgets, granted folder access only, and staged writes until commit), and FieldCraft already runs SolidCraft's declarative panel runtime in `fieldcraft-ui-egui`. Reusing those pinned shared crates lets FieldCraft gain safe, cross-platform extensibility (custom pre/post-processing, load-case generators, domain-specific checks, custom exporters) without unstable native ABIs.\n\n### Expected behaviour\n\n### Proposed Phased Design\n- **P0 — Engine preparation**: add declared `effect` (read vs edit) to `CommandSpec` (with a test ensuring every `Model` command declares it), a `Session` transaction helper so a plugin run is one undo step (rolling back cleanly on failure), and explicit `craft-plugin` / `craft-plugin-wasm` allowance in `xtask/src/layers.rs`.\n- **P1 — MVP (`fieldcraft-plugin`, behind `plugins` feature on desktop/CLI; manifest-only on `wasm32`)**: implement `PluginHost` over `Session` with `commands@0.2` and `user-storage@0.1`; sensitive permission groups (`file`, `solve`, `app`, `plugin`); commands `plugin.check`, `install`, `list`, `run`, `remove` with hash-based approval and `.wat` test fixtures.\n- **P2 / P3 — UI & Bulk Results**: menu/ribbon slots, schema-driven forms, `themes@0.1`, MCP tool exposure, declarative panels (`ui@0.1`) with unit declarations, and typed bulk `results@0.1` reads.\n- **Upstream shared-crate improvements** (in SolidCraft rather than forked): extract `craft-plugin-store`, feature-gate shader/image deps in `craft-plugin`, allow explicit units on panel values, and add optional `hosts` filtering to manifests.\n\nHappy to help implement P0 and P1 once maintainers agree on the direction and scope!\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-11-30T16:19:15Z",
+    "labels": [
+      "enhancement",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1220"
+  },
+  {
     "number": 1214,
     "title": "Add solver for aerodynamics testings!",
     "body": "### Current behaviour\n\nI have not tested yet nor I know if it can do simulation on aerodynamic analysis. Most good solvers are behind close sourced companies. I currently use su2 and hisa. But at various mach it fails for a common square grid fin design. \n\n### What you need and why\n\nIf there is a chance, add a good solver that is as good as star ccm+.\n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
@@ -575,20 +588,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1094"
-  },
-  {
-    "number": 1091,
-    "title": "solver: Lanczos returns unconverged Ritz pairs when its basis budget runs out or the next block does not fit",
-    "body": "### Observed failure\n\n`eigen::lanczos` sets `full = m >= max_basis || m + b > n` and then treats `full` as the Krylov space being exhausted: the residual bound of every Ritz pair is taken as zero (`if !full { … }`, and `if full { 0.0 }` for the negative ones). The space is exhausted only when `m >= n`. When the budget runs out (`m >= max_basis`), or the next block does not fit (`m + b > n` with `m < n`), the returned eigenvalues and vectors can be far from converged, and no error says so.\n\n### Reproduction\n\nWith the cavity step of #1081 (the frequency and buckling steps call the same function):\n\n1. A box of 2 × 1 × 2 Kuhn cells, 1 × 0.5 × 0.75 m, every wall a conductor, order 1, 4 modes. It has nine free edges. Lanczos stops at six vectors (`6 + 6 > 9`) and returns 256, 421, 439 and 487 MHz under the default limits. Its missed-mode check (an LDLᵀ inertia count) warns that 5 modes lie below 487 MHz and 3 were found, so the values are not the eigenvalues of the discrete problem.\n2. A finer box (4 × 2 × 3 cells), 2 modes above a `min_hz` between its first and second modes, with `max_lanczos_vectors: 6`: it returns 501.6 and 582.5 MHz without an error, and the inertia count finds 19 modes between the bound and 582.5 MHz where one was returned. Under the default limits the same step returns the full solve's second and third modes.\n\nFound by CodeRabbit's review of #1081 (crates/solver/src/cavity.rs:599).\n\n### Evidence\n\n`crates/solver/src/eigen.rs` (at 655d92fe):\n\n```rust\nlet full = m >= max_basis || m + b > n;\n…\nif !full {\n    for r in 0..b { … res2 += v * v; }  // residual skipped when full\n}\n…\nif full && !done {\n    if m >= n { done = true; } else { return Err(NotConverged(…)) }\n}\n```\n\n`done` is reached with `found == wanted.count` even when the residuals were skipped. So the `NotConverged` branch catches only the case where too few Ritz values lie in the band.\n\n### Expected behaviour\n\nA Ritz pair is returned only when its residual bound passes, unless the basis spans the whole space (`m >= n`), where Ritz pairs are exact. At the budget, the pairs that pass are kept, and the step fails with `NotConverged` (or reports a shortfall) when the requested ones do not.\n\n### Investigation\n\n- At the budget or a short last block, the residual can still be bounded without the next block's QR factor: ‖W s_last‖ in the M-norm, with W the block before `orthonormalize`.\n- When `m + b > n`, a last block of `n − m` vectors would reach `m = n`, where every Ritz pair is exact. This makes small problems (fewer than two blocks of unknowns) exact.\n- Callers: `analysis.rs` (frequency), `buckle.rs` (both shifts), `cavity.rs`. #1081 adds an inertia check to the cavity step for the `min_hz` case as well, so a cavity step warns when this happens, but the frequency step has no such check.\n- A regression test: a problem with `n` between `b` and `2b`, and one at `max_lanczos_vectors: b`, where the converged and the returned values differ.\n\n### Version and platform\n\nLinux. `eigen.rs` as on develop at 655d92fe (last changed in 533a4b49).\n",
-    "state": "open",
-    "updated_at": "2026-11-30T11:34:53Z",
-    "labels": [
-      "bug",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1091"
   },
   {
     "number": 1090,
