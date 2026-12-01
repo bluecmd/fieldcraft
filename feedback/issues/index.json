@@ -1,5 +1,18 @@
 [
   {
+    "number": 1239,
+    "title": "Add Chinese Simplified and Traditional Chinese to the interface language",
+    "body": "### Current behaviour\n\nAdd Chinese Simplified and Traditional Chinese to the interface language\n\n### What you need and why\n\nAdd Chinese Simplified and Traditional Chinese to the interface language\n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-12-01T05:34:24Z",
+    "labels": [
+      "enhancement",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1239"
+  },
+  {
     "number": 1230,
     "title": "RFC: low-frequency magnetostatics (2D Az, machines)",
     "body": "Design proposal for low-frequency magnetostatics of electric machines and actuators: nodal \\(A_z\\) on planar triangles and quads, coil current density, piecewise-constant magnetization, \\(\\mathbf{B}=\\nabla\\times\\mathbf{A}\\), and force/torque by the Maxwell stress tensor. The RFC lands as `docs/rfc/0004-magnetostatics.md`; discussion of scope and the open questions goes here.\n\nThis is the first landable slice of ROADMAP M19 \"low-frequency electromagnetics\". RFC 0001 remains the high-frequency (cavity / driven) track; the two share materials' \\(\\varepsilon_r\\) and \\(\\mu_r\\) and nothing else of the discrete system.\n\n**First slice (the implementation PR):**\n\n- `Procedure::Magnetostatic {}`, `Load::CurrentDensity` (\\(J_z\\)), `BoundaryCondition::MagneticPotential` (\\(A_z\\)), in-plane `Electromagnetic.magnetization`\n- `DofKind::Az` appended to `DofKind::ALL` (model number 12) so Nédélec \\(E_1/E_2\\) indices stay bit-for-bit\n- `fem::magnetostatic` Poisson kernel with reluctivity \\(\\nu=1/(\\mu_0\\mu_r)\\)\n- `solve.magnetostatic`: sparse Cholesky, nodal \\(A_z\\) and \\(\\mathbf{B}\\), Maxwell-stress force/torque per unit depth on named element sets\n- Verification against closed forms only (docs/verification.md): magnetostatic patch, Biot–Savart of a compact current, Ampère force of two parallel wires\n- \\(\\mu_0=4\\pi\\times10^{-7}\\) (Griffiths / Jackson conventional value)\n- Abaqus, Nastran and LS-DYNA decks refuse the procedure by name\n\n**Out of this slice:** 3D Nédélec \\(\\mathbf{A}\\), nonlinear \\(B\\)–\\(H\\), eddy currents, rotor motion, stranded windings, coupled EM–thermal–structural.\n\nRelated: ROADMAP M19, RFC 0001.\n",
@@ -382,24 +395,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1156"
-  },
-  {
-    "number": 1155,
-    "title": "lbm-gpu: one definition for the constants native.rs and lbm.wgsl both write (WG, KIND_*, FACE_*, OUTLET)",
-    "body": "Hand-off from the parked LBM work (2026-11-26). Left as a follow-up by the Spalart–Allmaras GPU port (#1125), which already moved its own constants to WGSL overrides.\n\n## Goal\nEach constant the device kernels and the Rust host share has one definition, so the two can never disagree.\n\n## Current state\nThese are written twice, once in `crates/lbm-gpu/src/native.rs` and once in `crates/lbm-gpu/src/lbm.wgsl` (develop dfb2b76c):\n\n| constant | native.rs | lbm.wgsl |\n|---|---|---|\n| `WG` (workgroup size, 256) | :17 | :165 |\n| `KIND_PULL`, `KIND_BOUNCE`, `KIND_REFLECT`, `KIND_OPEN` (0–3) | :21–24 | :166–169 |\n| `OUTLET` (words per outlet record) | :33, from `fieldcraft_lbm::memory::DEVICE_OUTLET_WORDS` | :2193, a literal 20 |\n| `FACE_NONE`, `FACE_SOLID`, `FACE_HELD`, `FACE_FLUX` (0–3) | :513–516 | :3039–3042 |\n\n`OUTLET` is the risky one: the host derives it from the CPU crate, the shader hard-codes 20. #1125 shows the pattern to follow: pipeline-overridable constants (`override` in WGSL, set from Rust when the pipeline is built; `lbm.wgsl:97–112` already has several).\n\n## Verified\nNothing; there is no test that the two copies agree.\n\n## Next step\n1. A failing test first: build the pipeline and read back a value that depends on `OUTLET` (or assert at pipeline creation that the shader's constants match the host's).\n2. Make the shader's copies `override` constants (WGSL allows an override expression in `@workgroup_size`) and pass them from `native.rs`.\n3. Run `cargo test -p fieldcraft-lbm-gpu --test wgsl_validate` and the verification suite on a real GPU, and name it in the PR.\n\n## Effort\nS: 2–4 agent-hours; lavapipe in CI covers correctness, one real-GPU run for the PR.\n\n## Blockers\nNone. A contributor with any Vulkan or Metal GPU can take it.\n\n## Papers\nNone; WGSL spec, §\"Pipeline-overridable constants\".\n",
-    "state": "open",
-    "updated_at": "2026-11-30T20:04:41Z",
-    "labels": [
-      "help wanted",
-      "claimed",
-      "size: S",
-      "area:cfd",
-      "needs-triage"
-    ],
-    "assignees": [
-      "jb510"
-    ],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1155"
   },
   {
     "number": 1154,
@@ -1028,20 +1023,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/981"
-  },
-  {
-    "number": 980,
-    "title": "Supports for linear static: frictionless, cylindrical, local-frame and remote displacement (M7)",
-    "body": "A user doing linear static work asked for more boundary condition types. Today: fixed, displacement (global axes), symmetry (a plane, inclined allowed), springs to ground, and a reference point with kinematic or distributing coupling.\n\n### Missing, as one command each over what exists\n- **Frictionless support** on any face, curved included: zero displacement along the face normal at each node (constraint rows `n·u = 0`, the normal averaged per node from the face's geometry).\n- **Cylindrical support** on a cylindrical face: radial, axial and tangential each fixed or free, in the cylinder's own frame (from the face's axis).\n- **Displacement in a local frame**: `values` in a rectangular or cylindrical coordinate system, which the two above build on.\n- **Remote displacement**: a reference point plus a coupling to the picked faces, made in one step.\n\nEach is written to all three decks as the constraints it is made of, verified against a closed form (a pressurised thick cylinder held by a cylindrical support against Lamé, a block on a frictionless curved seat against the patch-test state).\n\nRoadmap: M7 (supports and loads for assembly investigations).\n",
-    "state": "open",
-    "updated_at": "2026-11-29T19:34:38Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/980"
   },
   {
     "number": 969,
