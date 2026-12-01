@@ -1,5 +1,101 @@
 [
   {
+    "number": 1269,
+    "title": "Epic: M5 structured hex — the remaining work",
+    "body": "M5 (structured hex, ROADMAP.md) is about 75 % done. This epic lists what's left, split into issues that contributors can take on independently.\n\n### Done on develop\n- Planar quad meshing: mapped TFI and free all-quad.\n- Mapped hex of six-sided regions.\n- Sweep, extrude and revolve meshing with interval assignment: 16 of 21 corpus parts mesh all-hex.\n- `mesh.hex.blocks` on split parts.\n- Partitions by datum planes.\n- `mesh.cells` with mixed hex and tet cells, joined by merged nodes, linear pyramid5 transitions or mortar ties.\n- `mesh.mirror`.\n- Three-sided sweep regions.\n- Automatic 2D blocks of extruded cross-sections (`hex::decompose`).\n\n### Open\n- [ ] #1265 Automatic 3D decomposition of a body into sweepable and mappable regions (L): the five corpus parts no structured method fits today.\n- [ ] #1266 Mapped all-hex sphere (seven-block cubed sphere) (S): a good first piece.\n- [ ] #1264 Quadratic pyramid (pyramid13) transitions, so order-2 hex–tet cells conform (M).\n- [ ] #1267 All-quad meshing of curved B-rep faces (L): curved sweep sources, and shells later.\n- [ ] #1268 Quality optimisation after the structured meshers (M).\n- [ ] #899 Round-disk O-grid quality depends on its rim count.\n\nRelated, not part of this epic:\n- #402: provenance-driven hex meshing from the SolidCraft feature history (in progress).\n- #903: one hex-preferring volume command.\n- #85: octree transitions (M6).\n\n### How to contribute\n1. Comment on the issue to claim it. The claim bot labels it, and one person works on each issue at a time.\n2. Read AGENTS.md first, in particular:\n   - no panics in non-test code;\n   - exact predicates;\n   - every method and constant from a cited paper;\n   - no GPL code (Gmsh, Netgen, CGAL, TetGen: don't read their sources);\n   - test geometry built with SolidCraft recipes.\n3. Each piece lands with its own tests and the corpus re-blessed where its numbers move. docs/meshing/literature.md gets the papers you used.\n\nWhen everything here is done, the M5 row in ROADMAP.md is marked done.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "state": "open",
+    "updated_at": "2026-12-01T22:30:26Z",
+    "labels": [
+      "enhancement",
+      "help wanted",
+      "size: L",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1269"
+  },
+  {
+    "number": 1268,
+    "title": "Hex: quality optimisation after the structured meshers (corpus parts below 0.2 scaled Jacobian)",
+    "body": "Part of the M5 epic (structured hex).\n\n### Today\nSome structured hex meshes in the corpus are valid but poor (docs/meshing/corpus.md, minimum scaled Jacobian):\n\n| Part | Method | hex8 min SJ | hex20 min SJ |\n|---|---|---|---|\n| `loft-transition` | sweep | 0.154 | 0.109 |\n| `thin-ribs` | extrude | 0.114 | 0.114 |\n| `cantilever-i-beam`, `i-beam` | extrude | 0.308 | 0.308 |\n\n(`sharp-wedge`, 0.014, is limited by its own sharp angle and is out of scope.)\n\n### Wanted\nA quality stage after the structured meshers that improves the worst elements without moving boundary nodes off the geometry. Implement it from published methods, e.g.:\n- Mesh optimisation of the scaled Jacobian or condition number (Knupp, *Achieving finite element mesh quality via optimization of the Jacobian matrix norm and associated quantities*, IJNME 48:1165–1185, 2000).\n- Untangling and smoothing (Knupp 2001).\n- For sweeps, better interior node placement between source and target (Roca & Sarrate, *An automatic and general least-squares projection procedure for sweep meshing*, 2006).\n\nRequirements:\n- Bounded iterations, reported when it stops early.\n- Certified validity before and after.\n- Deterministic.\n\n### Acceptance\n- In the corpus, each listed part's min scaled Jacobian improves to a target stated in the PR, with the regenerated corpus table and no part made worse.\n- One oracle case shows no change in results within tolerance on a part whose mesh moves.\n\nRelated: #899 (the round-disk O-grid's quality depends on its rim count).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "state": "open",
+    "updated_at": "2026-12-01T22:30:15Z",
+    "labels": [
+      "enhancement",
+      "help wanted",
+      "size: M",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1268"
+  },
+  {
+    "number": 1267,
+    "title": "Quad: all-quad meshing of curved B-rep faces",
+    "body": "Part of the M5 epic (structured hex).\n\n### Today\n`fieldcraft-mesh::quad` meshes **planar** faces only: mapped TFI and free all-quad on prescribed boundary nodes (`crates/mesh/src/quad/mod.rs`). A sweep, extrusion or `mesh.extrude_to` whose source face is curved can't be meshed here (`crates/engine/src/cmd/extrude.rs`: \"one planar face meshed here\"), and shell meshing of curved faces has nothing to use.\n\n### Wanted\nAll-quad meshing of curved B-rep faces, on prescribed boundary nodes, with the nodes on the surface:\n1. **Mapped**: TFI in the face's parameter space, or on a flattening, with nodes projected to the surface.\n2. **Free**: the existing tri-to-quad pipeline (CDT, Lee & Lo recombination, Catmull–Clark split) run in a parameterisation with low distortion, then projected and smoothed on the surface. Flattening by least-squares conformal maps (Lévy, Petitjean, Ray & Maillot, *Least squares conformal maps for automatic texture atlas generation*, SIGGRAPH 2002), or meshing in (u, v) with a metric for faces whose parameterisation is good.\n3. **Validity**: each quad checked against the surface normal, with exact predicates where an orientation decision is made.\n\n### Acceptance\n- Quad meshes of a cylinder face, a sphere patch, a torus patch and a fillet face, all valid, with boundary nodes kept exactly and nodes on the surface to the chordal tolerance.\n- A sweep with a curved source face meshes, e.g. a curved-flange part added to the corpus as a SolidCraft recipe.\n- Deterministic.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "state": "open",
+    "updated_at": "2026-12-01T22:30:11Z",
+    "labels": [
+      "enhancement",
+      "help wanted",
+      "size: L",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1267"
+  },
+  {
+    "number": 1266,
+    "title": "Hex: mapped all-hex sphere (seven-block cubed sphere)",
+    "body": "Part of the M5 epic (structured hex). A small, self-contained piece of work.\n\n### Today\n`analytic-sphere` in the corpus is refused by every structured hex method: it has one face and one edge, not six faces and twelve edges (docs/meshing/corpus.md). A sphere, or a ball inside a body, is a common sub-region.\n\n### Wanted\nA mapped all-hex mesh of a sphere by the standard seven-block layout: an inner cube and six blocks between the cube's faces and the sphere, each a transfinite block projected onto the sphere. The \"cubed sphere\" is from Ronchi, Iacono & Paolucci, *The \"cubed sphere\": a new method for the solution of partial differential equations in spherical geometry*, J. Comput. Phys. 124:93–114, 1996. Use the existing `mesh.block` and TFI machinery (`crates/mesh/src/hex/mapped.rs`), and add it as a scheme that `mesh.hex.generate` tries for a body that is one spherical face. Expose the inner cube's size as a ratio, default 0.5.\n\n### Acceptance\n- `analytic-sphere` meshes all-hex in the corpus, with the hex8/hex20 minimum scaled Jacobian reported and blessed.\n- The volume converges to 4/3 π r³ at the expected order for hex8 and hex20.\n- Deterministic.\n- A test with a sphere under external pressure against Lamé's solid sphere (Timoshenko & Goodier §141).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "state": "open",
+    "updated_at": "2026-12-01T22:30:10Z",
+    "labels": [
+      "enhancement",
+      "help wanted",
+      "size: S",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1266"
+  },
+  {
+    "number": 1265,
+    "title": "Hex: automatic 3D decomposition of a body into sweepable and mappable regions",
+    "body": "Part of the M5 epic (structured hex).\n\n### Today\nThe structured hex meshers (extrude, sweep, revolve, mapped, `mesh.hex.blocks` on parts the user has split) fit 16 of the 21 corpus parts. The five that need a split first are refused with \"no structured hex method fits this body\" (docs/meshing/corpus.md):\n\n| Part | Why the meshers refuse it today |\n|---|---|\n| `filleted-bracket` | a cylindrical face is not parallel to the extrusion; only part of the ring reaches the sweep target |\n| `rounded-box` | 12 faces are not on the sweep path (rounded edges and corners) |\n| `sphere-on-plate` | a face is curved across the direction; a linking face has no top side |\n| `cross-cylinders` | two crossing cylinders: the sweep's linking faces don't form one chain |\n| `analytic-sphere` | one face and one edge, so not a logical cube |\n\n`hex::decompose` already splits swept cross-sections in 2D (medial-axis subdivision, Tam & Armstrong 1991; O-grids). What's missing is the 3D step: cut a body into sweepable or mappable regions automatically, with every cut kept inside the mesher.\n\n### Wanted\nAutomatic 3D decomposition before the structured meshers, from published methods, e.g.:\n- Cutting at concave edges and loops (Lu, Gadh & Tautges, *Feature based hex meshing methodology: feature recognition and volume decomposition*, CAD 33(3):221–232, 2001).\n- Medial-object decomposition (Price & Armstrong, *Hexahedral mesh generation by medial surface subdivision: Part II*, IJNME 40:111–136, 1997).\n- Sweepable-region detection (White, Saigal & Owen, *Automated decomposition of multi-sweep volumes for hexahedral meshing*, 2004).\n\nThe cuts are made as SolidCraft-guarded geometry operations or as mesh-level imprints, scored by block quality the way `hex::decompose` scores its 2D cuts, and kept only when the result is no worse than the free mesh.\n\nRelated: #402 plans the blocks from a SolidCraft design's feature history. This issue is the geometric route for bodies with no history (STEP, IGES) and for histories #402 can't plan.\n\n### Acceptance\n- Each of the five parts meshes all-hex through `mesh.hex.generate`, or the issue states why one can't, with its reason.\n- The corpus hex column is re-blessed with min scaled Jacobian ≥ 0.2 on each.\n- Determinism: the same part gives the same cuts and mesh on every platform.\n\nSplit this into one PR per part family (fillets and rounds, crossing and boolean bodies). The sphere is its own issue.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "state": "open",
+    "updated_at": "2026-12-01T22:30:07Z",
+    "labels": [
+      "enhancement",
+      "help wanted",
+      "size: L",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1265"
+  },
+  {
+    "number": 1264,
+    "title": "Hex: quadratic pyramid (pyramid13) transitions so order-2 hex–tet cells conform",
+    "body": "Part of the M5 epic (structured hex).\n\n### Today\n`mesh.cells` joins a tet cell to hex cells with a layer of pyramid5 elements (`crates/mesh/src/transition.rs`, Owen, Canann & Saigal 1997), but only for linear meshes. With `\"order\": 2` (hex20 next to tet10) the transition is refused (\"pyramid transitions are linear (pyramid5); order 2 is tied\", `crates/engine/src/cmd/cells.rs:320`), and the cells are tied by dual mortar instead of sharing nodes.\n\n### Wanted\nA quadratic pyramid (13 nodes) so an order-2 mesh is conforming across the hex–tet interface:\n1. **Element**: pyramid13 shape functions and a pyramid integration rule in `crates/fem/src/basis.rs`, from a published source (Bedrosian, IJNME 35(1):95–108, 1992, already cited for pyramid5; or Zgainski, Coulomb, Maréchal, Claeyssen & Brunotte, *A new family of finite elements: the pyramidal elements*, IEEE Trans. Magn. 32(3), 1996). Include `ElementKind::Pyramid13`, appended last so the stored kind numbers don't move, and a results-encoding bump.\n2. **Quality**: a certified Jacobian check for pyramid13, next to pyramid5's in `crates/mesh/src/quality/jacobian.rs`.\n3. **Transition**: `transition.rs` places mid-side nodes on the pyramids' edges, shared with the hex20 faces and the tet10 sides. Remove the order-2 refusal in `cells.rs`.\n4. **Decks**: write it where a public manual defines a 13-node pyramid; refuse it by name elsewhere.\n\n### Acceptance\n- A patch test and a convergence test on pyramid13 meshes.\n- The tied hex–tet bar from M5's verification, meshed at order 2, conforms (no tie) and gives the same tension result to 1e-6.\n- A mesh-quality test on a corpus part split into hex and tet cells.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "state": "open",
+    "updated_at": "2026-12-01T22:30:05Z",
+    "labels": [
+      "enhancement",
+      "help wanted",
+      "size: M",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1264"
+  },
+  {
     "number": 1262,
     "title": "GPU solves: choose which adapter to use when a machine has several equal cards",
     "body": "### Current behaviour\n\nOn a machine with two identical discrete GPUs there is no way to tell a GPU fluid solve which card to use. `FIELDCRAFT_GPU` chooses a tier (`auto`, `hardware`, `software`, `cpu`), and among adapters of the same tier the first one enumerated wins (`crates/gpu/src/select.rs`, read at `81826cdf`; I found no index or name option there or in `crates/lbm-gpu`).\n\nObserved while running the #939 benchmarks with `fieldcraft-cli` 0.9.1 at `bb95bf15` (Linux, Vulkan, two RTX 4090, driver 595.99.02): a job queue gave each solve one card through `CUDA_VISIBLE_DEVICES`. Other programs on the queue followed it; FieldCraft solves did not, since Vulkan lists both cards whatever that variable says. Two solves meant for different cards both ran on the first one, and the second card sat idle. I did not re-test at `81826cdf`.\n\nThe only workaround I found was to hide the other device from the process altogether (container or Vulkan device filtering), which a scheduler cannot always do.\n\n### What you need and why\n\nMachines with two or more equal cards are common for batch work (parameter sweeps, convergence studies, the benchmark sets asked for in #939). To use them, each solve has to be placed on a chosen card, and the run should say which card it got.\n\n### Expected behaviour\n\n- A way to choose the adapter among equals, for example `FIELDCRAFT_GPU_ADAPTER=<index>` (index in a stable order such as PCI bus order) or a match on the adapter name or device UUID, and the same as a CLI option. An index or name that matches nothing is an error that lists the adapters found, not a silent fall back to another card.\n- A way to list the adapters with their index, name, backend and tier (a CLI subcommand or a line in the existing diagnostics).\n- The chosen adapter (index and name) written in the solve's run information, so a log shows where each solve ran.\n- Unset, the behaviour stays as it is today.\n\n### References\n\n#939 (where this was first mentioned), #712 (backend policy; this is about the adapter within a backend), #636 (one instance per process, which a selection option has to respect).\n",
@@ -1429,8 +1525,10 @@
     "title": "hex: the round-disk O-grid's quality depends on its rim count (best at 16; 20 gives 0.776)",
     "body": "The round-disk O-grid's quality depends strongly on the rim node count, and 16 is its best count. Measured on its own (smallest hex8 scaled Jacobian vs rim nodes): 12 → 0.805, 16 → 0.831, 20 → 0.776, 24 → 0.781, 28 → 0.812, 32 → 0.785.\n\nWith the chordal curvature floor (#898) the rim counts follow the geometry instead of a fixed 16 per circle, so this shows up in the corpus: analytic-torus (r = 8 section, 20 rim divisions at δ = 0.109) drops from 0.829 to 0.773, and pinhole-block's hex20 from 0.424 to 0.377 (hex8 improves 0.381 → 0.463).\n\n**Expected:** the O-grid's quality is roughly independent of the rim count (a monotone or flat curve), so the floor's counts need no rounding toward 16. Likely places to look: the square core's size and placement relative to the rim count (core side vs rim spacing, the ¼/½ offsets tried), the core's node count per side when the rim count is not a multiple of 4·k, and the radial spacing between core and rim.\n\nRestore analytic-torus to ≥ 0.829 and pinhole-block hex20 to ≥ 0.424 with the fix, and add a unit test sweeping the rim count 12..=32 with a floor on the worst quality.\n",
     "state": "open",
-    "updated_at": "2026-11-12T00:19:55Z",
+    "updated_at": "2026-12-01T22:30:11Z",
     "labels": [
+      "enhancement",
+      "help wanted",
       "area:mesh",
       "needs-triage"
     ],
