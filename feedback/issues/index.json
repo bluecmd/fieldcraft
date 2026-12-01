@@ -1,5 +1,18 @@
 [
   {
+    "number": 1252,
+    "title": "ui: Korean in the browser build, with a Hangul face fetched on demand",
+    "body": "### Current behaviour\n\nThe browser build does not offer Korean. #1204 left `ko` out of it on purpose: no face FieldCraft embeds draws Hangul, and the installed-font fallback from #1140 is desktop only, because a wasm build cannot read the machine's fonts. A browser set to Korean gets English.\n\n### What you need and why\n\nThe web build is the quickest way to try FieldCraft, and Korean students and teaching labs often start there. Today they have to install the desktop app to get the Korean interface.\n\n### Expected behaviour\n\nKorean is offered in the browser build and drawn with no boxes. Nobody downloads more until they choose Korean.\n\nSolidCraft solved the same problem in tangency-labs/solidcraft#15259. It ships `CraftUI-KR.otf`, a 2.1 MB subset of Noto Sans KR (SIL OFL 1.1, renamed as the OFL asks). The subset covers the Hangul syllables and jamo, kana and Latin, but no Hanja. The web shell fetches it only when the language is `ko`, the same way it already fetches its Chinese faces. The face is not cached for offline use.\n\nFor FieldCraft, that would mean:\n\n- **The face is copied in.** It lives in SolidCraft's top-level `assets/fonts/`, not in a crate FieldCraft may depend on. The face comes with its `OFL.txt`, and `ATTRIBUTION.md` gets a row.\n- **The browser build fetches it.** `apps/fieldcraft-web` serves it with Trunk's `copy-file`. When the effective language is `ko`, it fetches the face and adds it to the egui fonts, ahead of the sans families. The browser build has no font fetching today, so this part is new code. Any part adapted from SolidCraft gets a row in `ATTRIBUTION.md`.\n- **`ko` joins `i18n::LANGUAGES` on wasm** once the face is in.\n\nThis is unlike Hebrew, whose 27 KB face is embedded in every build. Embedding 2.1 MB would grow every web user's first download, which is why I suggest fetching it on demand.\n\n### Questions for the maintainer\n\n1. Is a 2.1 MB face, fetched only for Korean, acceptable for the browser build?\n2. Should it be SolidCraft's subset as is, or a subset made here from Noto Sans KR?\n\nI'd like to do this once you agree on the approach.\n",
+    "state": "open",
+    "updated_at": "2026-12-01T13:54:41Z",
+    "labels": [
+      "enhancement",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1252"
+  },
+  {
     "number": 1249,
     "title": "Engine tests: TempDir collides with a leftover directory under nextest (flaky \"File exists\")",
     "body": "Engine tests fail intermittently with \"File exists\" from the test `TempDir::new` at crates/engine/src/lib.rs:1333.\n\nThe directory is named `fieldcraft-engine-<pid>-<n>` in the system temp dir and leftovers are never removed. Under nextest (one process per test) a reused pid collides with an old directory and `create_dir` fails. Seen twice during the M4 work:\n- `cmd::project::tests::cylinder_with_a_side_branch`\n- a hex test\n\nBoth passed on rerun.\n\nFix: create the directory with a name that cannot collide. Either retry on `AlreadyExists` with the next `n`, or add a random or time component to the name. Also remove the directory on drop if it isn't already.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
@@ -233,20 +246,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1190"
-  },
-  {
-    "number": 1189,
-    "title": "Bug: Read Abaqus Deck. Could not support Chinese characters",
-    "body": "### Observed failure\n\nRead Abaqus Deck: 'OneDrive-个人/mcc_mesh.inp': No such file or directory (os error 2)\n\n### Reproduction\n\n1. file - read deck\n2. paste file path to deck input box.\n\n### Evidence\n\nChinese characters are shown as square.\n<img width=\"306\" height=\"273\" alt=\"image\" src=\"https://github.com/user-attachments/assets/4170a3f1-ec71-4842-9618-020f745fa101\" />\n\n### Expected behaviour\n\napp should support Asia characters like Chinese, Japanese, Korea.\n\n### Investigation\n\n_No response_\n\n### Version and platform\n\nv0.8.1 (c1bec5b74f), macos aarch64",
-    "state": "open",
-    "updated_at": "2026-11-29T12:16:14Z",
-    "labels": [
-      "bug",
-      "area:io",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1189"
   },
   {
     "number": 1188,
@@ -758,20 +757,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1071"
-  },
-  {
-    "number": 1068,
-    "title": "elements: three-node (quadratic) Timoshenko beam, straight or curved",
-    "body": "### Current behaviour\n\nBeams are two-node and straight. elements.md lists the three-node beam as not implemented.\n\n### What you need and why\n\nM4's element library (\"1D elements II\" in the #30 plan): curved and stocky members, and a quadratic beam to sit on the mid-side nodes of quadratic solid and shell meshes.\n\n### Expected behaviour\n\n- A three-node (quadratic) Timoshenko beam, straight or curved, with the six unknowns per node of the existing beam, in static and frequency steps and the decks.\n- The formulation is a choice for the maintainer between published ones: reduced (two-point) integration of the shear and membrane terms (Prathap & Bhashyam 1982; Stolarski & Belytschko 1982) or assumed (substitute) shear strain fields (MacNeal 1978; Bathe 2014 §5.4).\n- Verified by a curved cantilever (closed form), a quarter ring under a radial load and convergence rates.\n\n### References\n\n- G. Prathap, G. R. Bhashyam, *Reduced integration and the shear-flexible beam element*, IJNME 18 (1982) 195–210.\n- H. Stolarski, T. Belytschko, *Membrane locking and reduced integration for curved elements*, J. Appl. Mech. 49 (1982) 172–176.\n- K.-J. Bathe, *Finite Element Procedures*, 2nd ed., 2014, §5.4.\n",
-    "state": "open",
-    "updated_at": "2026-12-01T09:27:39Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1068"
   },
   {
     "number": 1066,
@@ -2390,21 +2375,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/224"
-  },
-  {
-    "number": 187,
-    "title": "Amplitudes and multiple steps in nonlinear analysis",
-    "body": "Nonlinear steps scale every load and BC by one factor. Needed: amplitudes per load/BC and sequential steps carrying state (needed for push-then-tilt, Cattaneo–Mindlin partial slip, preload then service load). ROADMAP M7.\n\nFollow-up from #161 (PRs #180, #181, #183, #184). Read [CONTRIBUTING.md](https://github.com/jyviko/fieldcraft/blob/develop/CONTRIBUTING.md) and comment to claim this issue before starting.",
-    "state": "open",
-    "updated_at": "2026-10-14T21:55:20Z",
-    "labels": [
-      "enhancement",
-      "paused",
-      "size: M",
-      "area:solver"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/187"
   },
   {
     "number": 185,
