@@ -1,5 +1,19 @@
 [
   {
+    "number": 1262,
+    "title": "GPU solves: choose which adapter to use when a machine has several equal cards",
+    "body": "### Current behaviour\n\nOn a machine with two identical discrete GPUs there is no way to tell a GPU fluid solve which card to use. `FIELDCRAFT_GPU` chooses a tier (`auto`, `hardware`, `software`, `cpu`), and among adapters of the same tier the first one enumerated wins (`crates/gpu/src/select.rs`, read at `81826cdf`; I found no index or name option there or in `crates/lbm-gpu`).\n\nObserved while running the #939 benchmarks with `fieldcraft-cli` 0.9.1 at `bb95bf15` (Linux, Vulkan, two RTX 4090, driver 595.99.02): a job queue gave each solve one card through `CUDA_VISIBLE_DEVICES`. Other programs on the queue followed it; FieldCraft solves did not, since Vulkan lists both cards whatever that variable says. Two solves meant for different cards both ran on the first one, and the second card sat idle. I did not re-test at `81826cdf`.\n\nThe only workaround I found was to hide the other device from the process altogether (container or Vulkan device filtering), which a scheduler cannot always do.\n\n### What you need and why\n\nMachines with two or more equal cards are common for batch work (parameter sweeps, convergence studies, the benchmark sets asked for in #939). To use them, each solve has to be placed on a chosen card, and the run should say which card it got.\n\n### Expected behaviour\n\n- A way to choose the adapter among equals, for example `FIELDCRAFT_GPU_ADAPTER=<index>` (index in a stable order such as PCI bus order) or a match on the adapter name or device UUID, and the same as a CLI option. An index or name that matches nothing is an error that lists the adapters found, not a silent fall back to another card.\n- A way to list the adapters with their index, name, backend and tier (a CLI subcommand or a line in the existing diagnostics).\n- The chosen adapter (index and name) written in the solve's run information, so a log shows where each solve ran.\n- Unset, the behaviour stays as it is today.\n\n### References\n\n#939 (where this was first mentioned), #712 (backend policy; this is about the adapter within a backend), #636 (one instance per process, which a selection option has to respect).\n",
+    "state": "open",
+    "updated_at": "2026-12-01T21:32:30Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1262"
+  },
+  {
     "number": 1252,
     "title": "ui: Korean in the browser build, with a Hangul face fetched on demand",
     "body": "### Current behaviour\n\nThe browser build does not offer Korean. #1204 left `ko` out of it on purpose: no face FieldCraft embeds draws Hangul, and the installed-font fallback from #1140 is desktop only, because a wasm build cannot read the machine's fonts. A browser set to Korean gets English.\n\n### What you need and why\n\nThe web build is the quickest way to try FieldCraft, and Korean students and teaching labs often start there. Today they have to install the desktop app to get the Korean interface.\n\n### Expected behaviour\n\nKorean is offered in the browser build and drawn with no boxes. Nobody downloads more until they choose Korean.\n\nSolidCraft solved the same problem in tangency-labs/solidcraft#15259. It ships `CraftUI-KR.otf`, a 2.1 MB subset of Noto Sans KR (SIL OFL 1.1, renamed as the OFL asks). The subset covers the Hangul syllables and jamo, kana and Latin, but no Hanja. The web shell fetches it only when the language is `ko`, the same way it already fetches its Chinese faces. The face is not cached for offline use.\n\nFor FieldCraft, that would mean:\n\n- **The face is copied in.** It lives in SolidCraft's top-level `assets/fonts/`, not in a crate FieldCraft may depend on. The face comes with its `OFL.txt`, and `ATTRIBUTION.md` gets a row.\n- **The browser build fetches it.** `apps/fieldcraft-web` serves it with Trunk's `copy-file`. When the effective language is `ko`, it fetches the face and adds it to the egui fonts, ahead of the sans families. The browser build has no font fetching today, so this part is new code. Any part adapted from SolidCraft gets a row in `ATTRIBUTION.md`.\n- **`ko` joins `i18n::LANGUAGES` on wasm** once the face is in.\n\nThis is unlike Hebrew, whose 27 KB face is embedded in every build. Embedding 2.1 MB would grow every web user's first download, which is why I suggest fetching it on demand.\n\n### Questions for the maintainer\n\n1. Is a 2.1 MB face, fetched only for Korean, acceptable for the browser build?\n2. Should it be SolidCraft's subset as is, or a subset made here from Noto Sans KR?\n\nI'd like to do this once you agree on the approach.\n",
@@ -743,20 +757,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1074"
-  },
-  {
-    "number": 1071,
-    "title": "elements: generalized plane strain",
-    "body": "### Current behaviour\n\n2D continua are plane stress, plane strain (ε_zz = 0) or axisymmetric. elements.md lists generalized plane strain as not implemented.\n\n### What you need and why\n\nM4's element library (2D, #30 plan): long prismatic parts whose ends are free to extend (thermal or axial loads), where plane strain over-constrains ε_zz.\n\n### Expected behaviour\n\n- Generalized plane strain: the out-of-plane strain is a global unknown, ε_zz = ε₀ (+ κ_x y − κ_y x if the bending curvatures are included), held by a reference point that also takes the axial force (and moments).\n- Maintainer's choice: ε₀ only, or ε₀ and the two curvatures.\n- Verified by a free long cylinder heated uniformly or under axial force (exact uniaxial ε_zz), and the thick cylinder with closed ends (Lamé with the end-cap force).\n\n### References\n\n- O. C. Zienkiewicz, R. L. Taylor, J. Z. Zhu, *The Finite Element Method: Its Basis and Fundamentals*, 7th ed., 2013.\n- S. P. Timoshenko, J. N. Goodier, *Theory of Elasticity*, 3rd ed., 1970 (closed-end thick cylinder).\n",
-    "state": "open",
-    "updated_at": "2026-12-01T09:28:48Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1071"
   },
   {
     "number": 1066,
