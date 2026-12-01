@@ -725,7 +725,7 @@
     "title": "elements: generalized plane strain",
     "body": "### Current behaviour\n\n2D continua are plane stress, plane strain (ε_zz = 0) or axisymmetric. elements.md lists generalized plane strain as not implemented.\n\n### What you need and why\n\nM4's element library (2D, #30 plan): long prismatic parts whose ends are free to extend (thermal or axial loads), where plane strain over-constrains ε_zz.\n\n### Expected behaviour\n\n- Generalized plane strain: the out-of-plane strain is a global unknown, ε_zz = ε₀ (+ κ_x y − κ_y x if the bending curvatures are included), held by a reference point that also takes the axial force (and moments).\n- Maintainer's choice: ε₀ only, or ε₀ and the two curvatures.\n- Verified by a free long cylinder heated uniformly or under axial force (exact uniaxial ε_zz), and the thick cylinder with closed ends (Lamé with the end-cap force).\n\n### References\n\n- O. C. Zienkiewicz, R. L. Taylor, J. Z. Zhu, *The Finite Element Method: Its Basis and Fundamentals*, 7th ed., 2013.\n- S. P. Timoshenko, J. N. Goodier, *Theory of Elasticity*, 3rd ed., 1970 (closed-end thick cylinder).\n",
     "state": "open",
-    "updated_at": "2026-11-26T12:48:19Z",
+    "updated_at": "2026-12-01T09:28:48Z",
     "labels": [
       "enhancement",
       "area:solver",
@@ -739,7 +739,7 @@
     "title": "elements: three-node (quadratic) Timoshenko beam, straight or curved",
     "body": "### Current behaviour\n\nBeams are two-node and straight. elements.md lists the three-node beam as not implemented.\n\n### What you need and why\n\nM4's element library (\"1D elements II\" in the #30 plan): curved and stocky members, and a quadratic beam to sit on the mid-side nodes of quadratic solid and shell meshes.\n\n### Expected behaviour\n\n- A three-node (quadratic) Timoshenko beam, straight or curved, with the six unknowns per node of the existing beam, in static and frequency steps and the decks.\n- The formulation is a choice for the maintainer between published ones: reduced (two-point) integration of the shear and membrane terms (Prathap & Bhashyam 1982; Stolarski & Belytschko 1982) or assumed (substitute) shear strain fields (MacNeal 1978; Bathe 2014 §5.4).\n- Verified by a curved cantilever (closed form), a quarter ring under a radial load and convergence rates.\n\n### References\n\n- G. Prathap, G. R. Bhashyam, *Reduced integration and the shear-flexible beam element*, IJNME 18 (1982) 195–210.\n- H. Stolarski, T. Belytschko, *Membrane locking and reduced integration for curved elements*, J. Appl. Mech. 49 (1982) 172–176.\n- K.-J. Bathe, *Finite Element Procedures*, 2nd ed., 2014, §5.4.\n",
     "state": "open",
-    "updated_at": "2026-11-26T12:48:18Z",
+    "updated_at": "2026-12-01T09:27:39Z",
     "labels": [
       "enhancement",
       "area:solver",
