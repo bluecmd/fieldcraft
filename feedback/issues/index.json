@@ -734,20 +734,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1074"
   },
   {
-    "number": 1073,
-    "title": "elements: axisymmetric shells (two-node conical frustum); fixes the nafems-le7 known failure",
-    "body": "### Current behaviour\n\nThere is no axisymmetric shell. The oracle case `nafems-le7` is a known failure for that reason: its target is the axisymmetric thin-shell solution and our axisymmetric solid model converges to 25.27 (−2.2 %).\n\n### What you need and why\n\nM4's element library (2D, #30 plan: \"Axisymmetric shells (2-node, 3-node)\"): tanks, domes and pressure vessels in 2D axisymmetric models.\n\n### Expected behaviour\n\n- A two-node conical-frustum shell in the axisymmetric half plane (u_r, u_z, θ) beside axisymmetric continua. Maintainer's choice of formulation: the Kirchhoff frustum (Grafton & Strome 1963) or a shear-deformable frustum with one-point shear integration (Zienkiewicz, Taylor & Fox 2014, ch. on axisymmetric shells).\n- Verified by a closed thin cylinder and a sphere under pressure (membrane closed forms), a cylinder edge bending (Timoshenko & Woinowsky-Krieger, the decay length), and nafems-le7.\n\n### References\n\n- P. E. Grafton, D. R. Strome, *Analysis of axisymmetrical shells by the direct stiffness method*, AIAA J. 1 (1963) 2342–2347.\n- O. C. Zienkiewicz, R. L. Taylor, D. Fox, *The Finite Element Method for Solid and Structural Mechanics*, 7th ed., 2014.\n- S. Timoshenko, S. Woinowsky-Krieger, *Theory of Plates and Shells*, 2nd ed., 1959.\n",
-    "state": "open",
-    "updated_at": "2026-12-01T08:59:07Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1073"
-  },
-  {
     "number": 1071,
     "title": "elements: generalized plane strain",
     "body": "### Current behaviour\n\n2D continua are plane stress, plane strain (ε_zz = 0) or axisymmetric. elements.md lists generalized plane strain as not implemented.\n\n### What you need and why\n\nM4's element library (2D, #30 plan): long prismatic parts whose ends are free to extend (thermal or axial loads), where plane strain over-constrains ε_zz.\n\n### Expected behaviour\n\n- Generalized plane strain: the out-of-plane strain is a global unknown, ε_zz = ε₀ (+ κ_x y − κ_y x if the bending curvatures are included), held by a reference point that also takes the axial force (and moments).\n- Maintainer's choice: ε₀ only, or ε₀ and the two curvatures.\n- Verified by a free long cylinder heated uniformly or under axial force (exact uniaxial ε_zz), and the thick cylinder with closed ends (Lamé with the end-cap force).\n\n### References\n\n- O. C. Zienkiewicz, R. L. Taylor, J. Z. Zhu, *The Finite Element Method: Its Basis and Fundamentals*, 7th ed., 2013.\n- S. P. Timoshenko, J. N. Goodier, *Theory of Elasticity*, 3rd ed., 1970 (closed-end thick cylinder).\n",
