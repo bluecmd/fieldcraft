@@ -1,5 +1,18 @@
 [
   {
+    "number": 1289,
+    "title": "decks: LS-DYNA plane strain quad4 writes the shell hourglass type on a 2D solid form",
+    "body": "Defect on develop. `deck.lsdyna` writes reduced-integration plane strain quad4 as `*SECTION_SHELL` ELFORM 13 with `*HOURGLASS` IHQ 4, the shell stiffness form (`crates/decks/src/lsdyna/elements.rs`, the plane stress/strain arm).\n\nThe public LS-DYNA Keyword User's Manual Vol. I (R14) contradicts this:\n- it classes shell forms 13, 14 and 15 as 2D solids (Appendix A);\n- `*HOURGLASS` Remark 10: in implicit analysis, the hourglass types available for solid elements are 6, 7, 9 and 10, and the stiffness form 4 = 5 is for shells;\n- `*CONTROL_HOURGLASS` Remark 1: for implicit analysis, a type 1 to 5 on solid elements is switched to type 6.\n\nSo the deck's IHQ 4 is either reset by LS-DYNA or applied as a shell form whose stiffness scales with a thickness that form 13 ignores. The public text doesn't say which.\n\nFix (ruled with the #1281 work):\n- Refuse reduced plane strain quad4 by name.\n- Write fully integrated plane strain quad4 as ELFORM 13 with NIP 4. Per `*SECTION_SHELL`, NIP gives full 2 × 2 Gauss integration for forms 13 and 15 (not 12 and 14). This also removes the hourglass question.\n- Add a test that the deck changes from IHQ 4 to NIP 4.\n\nPlane stress (form 12, a shell-class form) keeps IHQ 4. Evidence is in the M4 board notes (x-1281-nip-hourglass).",
+    "state": "open",
+    "updated_at": "2026-12-02T05:34:42Z",
+    "labels": [
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1289"
+  },
+  {
     "number": 1282,
     "title": "M15: follower pressure and contact on generalized plane strain sections at finite strain",
     "body": "Follow-up of #1278. With nonlinear geometry, a generalized plane strain section's loaded edge area is the edge length times t·λz, where the fibre stretch λz = 1 + r(x)·q depends on the reference point's (w, θx, θy). #1278 refuses follower pressure and contact on such sections by name when nonlinear geometry is on.\n\nScope:\n- Follower pressure with nodal forces f_a = −p t ∫ N_a n λz ds. Its load stiffness gains the λz factor, the ∂λz/∂u terms, and a rectangular block on the reference unknowns that has no counterpart on the reference rows. This needs an assembly route for that block and a cited decision on its skew part.\n- Mortar contact with the same λz weight in its integrals and tangent.\n- Verification against a published or closed-form reference (to be found). Linear and plane-strain results stay unchanged bit for bit.\n\nDerivation: the #1278 expert notes (x-1278-gps-nl §1.7).",
