@@ -94,26 +94,11 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1278"
   },
   {
-    "number": 1277,
-    "title": "M4: Nastran and LS-DYNA decks for generalized plane strain and axisymmetric shells",
-    "body": "Part of finishing M4. Generalized plane strain (#1071) and axisymmetric shells (#1073) are written only to Abaqus. `deck.nastran` and `deck.lsdyna` need either a faithful mapping or a clear refusal that names the element and the reason. They must never write a silent approximation.\n\nFor each solver, find in its public reference manual:\n- **Axisymmetric shells.**\n  - LS-DYNA: `*SECTION_BEAM` ELFORM 8 (2D axisymmetric shell) and its loads.\n  - Nastran: whether `CCONEAX` and the axisymmetric conical shell fit without harmonics.\n- **Generalized plane strain.** Whether either solver has an element with a reference node carrying the out-of-plane strain and the two rotations. Where none exists, refuse with a message saying so.\n\nEach mapping needs a test that writes the deck and checks it against the manual's card layout. The supported-features table in `docs/manual/` must be updated.\n",
-    "state": "open",
-    "updated_at": "2026-12-02T05:04:57Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "area:io",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1277"
-  },
-  {
     "number": 1276,
     "title": "M4: read CPEG and SAX elements from Abaqus decks",
     "body": "Part of finishing M4. `deck.read` (Abaqus) cannot read the elements FieldCraft now writes:\n- CPEG3, CPEG4, CPEG6 and CPEG8 (generalized plane strain), with `*SOLID SECTION, REF NODE=` and its initial length on the data line;\n- SAX1 and SAX2 (axisymmetric shells), with `*SHELL SECTION` on an axisymmetric model.\n\nScope:\n- Read these elements and their sections into the model.\n- Round-trip tests: what `deck.abaqus` writes for the GPS and axisymmetric shell oracle cases reads back to the same model.\n- Every keyword and data-line meaning comes from the public Abaqus manual, quoted from the manual page itself.\n\nCoordinate with #98 and #1236, which are in the same reader (`crates/decks`).\n",
     "state": "open",
-    "updated_at": "2026-12-02T04:09:05Z",
+    "updated_at": "2026-12-02T06:27:34Z",
     "labels": [
       "enhancement",
       "area:solver",
