@@ -1,18 +1,5 @@
 [
   {
-    "number": 1295,
-    "title": "solver: a nonlinear elastic step stalls at its second increment on a lightly loaded model (energy criterion against round-off)",
-    "body": "Found while verifying #1278. A nonlinear static step on a nearly linear, lightly loaded model fails with \"the residual grows\". In the reported cases the strain is 1e-7, the step uses plain plane strain or generalized plane strain, and the tolerances are the defaults. The first increment converges.\n\nCause (`crates/solver/src/nonlinear.rs`): the second increment starts from the linear extrapolation of the first, which already solves this nearly linear problem to round-off. The energy criterion's reference (`first_energy`) is then the work of a round-off correction, so `energy / first` stays of order 1 and is never met. The round-off rule needs the residual at a thousandth of the force tolerance, and the noise sits at about 2e-9 of the force scale. The residual noise then rises twice in a row and the increment is cut, again and again.\n\nThe module doc already states the remedy (an increment that starts within the force tolerance waives the energy criterion, \"whose reference would be round-off\"), but limits it to path-dependent materials (`started_converged = self.path_dependent && …`). The stated reason holds for elastic materials too.\n\nProposed fix: waive the energy criterion for every increment that starts within the force tolerance, and correct the module doc to match. The force and displacement criteria still apply. `nl-*` oracle fixtures may move within their tolerances and need a bless.\n\nRegression test: a plane strain model at strain 1e-7 in a nonlinear static step with default tolerances and increments equals the linear result within 1e-5 of the largest displacement. This is #1278's bar 3, which exposed the defect.",
-    "state": "open",
-    "updated_at": "2026-12-02T07:15:01Z",
-    "labels": [
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1295"
-  },
-  {
     "number": 1291,
     "title": "decks: Abaqus reader refuses a generalized plane strain reference node that also sits in a wider node set",
     "body": "Follow-up from the review of #1283 (#1276). The Abaqus reader turns a `*SOLID SECTION, REF NODE=` node into a model reference point, which the model keeps out of node sets. It refuses a deck in which that node also belongs to a wider node set, such as an `NALL` of every node. Abaqus accepts such a deck, so a valid deck is refused.\n\nDropping the node from the wider set is not enough. A history row on that set (`*BOUNDARY`, `*CLOAD`) also acts on the reference node in Abaqus, so the reader must record the membership: the set's rows then reach the reference point as well (conditions and loads on `Target::ReferencePoint`) and the set keeps its mesh nodes. Only the `REF NODE=` set itself must hold exactly one node (Abaqus Keywords Reference Guide 2016, `*SOLID SECTION`, REF NODE).\n\nTests: a deck with `NALL` holding the reference node reads, the model's NALL lacks it, and a boundary or load on NALL reaches both the mesh nodes and the point.",
@@ -577,7 +564,7 @@
     "title": "Generate conforming Tet4 meshes across shared material interfaces",
     "body": "## Current behavior\n\nWhen two CAD bodies meet at a material interface, `mesh.tet.generate` meshes each body independently. In a multi-material STEP assembly tested with the FieldCraft 0.8.1 mesher, the two sides covered the same physical area but used different triangles. A node merge joined some coincident vertices and still left one-sided interface faces. The material volumes and surface areas were correct, so those checks alone missed the disconnected domains.\n\n## Requested behavior\n\nSupport a conforming Tet4 mesh across selected material interfaces. A user should be able to mesh one body at its desired resolution, then mesh its neighbor against the existing surface triangulation. This also applies when one region surrounds several inclusions or the bodies have different target sizes. The same workflow should be available from the UI and through engine commands.\n\n## Acceptance check\n\n1. Create two touching solids with separate material regions. Mesh the first with Tet4, then mesh the second with a different target size, using their shared face as the interface.\n2. Check that each interface triangle has the same three node IDs on both sides and exactly two incident tetrahedra, one from each material. Exterior triangles have one incident tetrahedron. Preserve both material regions and the interface name.\n3. Check that the first mesh is preserved when its interface is requested as fixed. If the mesher cannot honor the interface, report the affected bodies and face before committing the new mesh.\n4. Repeat with a solid inside a surrounding region. Verify connectivity by face incidence after saving and reopening the model.\n\nRelated work on matching divisions across structured partition cuts is tracked in #288.\n",
     "state": "open",
-    "updated_at": "2026-11-27T15:51:09Z",
+    "updated_at": "2026-12-02T07:48:31Z",
     "labels": [
       "area:mesh",
       "needs-triage"
