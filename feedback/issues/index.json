@@ -44,7 +44,7 @@
     "title": "decks: LS-DYNA plane strain quad4 writes the shell hourglass type on a 2D solid form",
     "body": "Defect on develop. `deck.lsdyna` writes reduced-integration plane strain quad4 as `*SECTION_SHELL` ELFORM 13 with `*HOURGLASS` IHQ 4, the shell stiffness form (`crates/decks/src/lsdyna/elements.rs`, the plane stress/strain arm).\n\nThe public LS-DYNA Keyword User's Manual Vol. I (R14) contradicts this:\n- it classes shell forms 13, 14 and 15 as 2D solids (Appendix A);\n- `*HOURGLASS` Remark 10: in implicit analysis, the hourglass types available for solid elements are 6, 7, 9 and 10, and the stiffness form 4 = 5 is for shells;\n- `*CONTROL_HOURGLASS` Remark 1: for implicit analysis, a type 1 to 5 on solid elements is switched to type 6.\n\nSo the deck's IHQ 4 is either reset by LS-DYNA or applied as a shell form whose stiffness scales with a thickness that form 13 ignores. The public text doesn't say which.\n\nFix (ruled with the #1281 work):\n- Refuse reduced plane strain quad4 by name.\n- Write fully integrated plane strain quad4 as ELFORM 13 with NIP 4. Per `*SECTION_SHELL`, NIP gives full 2 × 2 Gauss integration for forms 13 and 15 (not 12 and 14). This also removes the hourglass question.\n- Add a test that the deck changes from IHQ 4 to NIP 4.\n\nPlane stress (form 12, a shell-class form) keeps IHQ 4. Evidence is in the M4 board notes (x-1281-nip-hourglass).",
     "state": "open",
-    "updated_at": "2026-12-02T05:34:42Z",
+    "updated_at": "2026-12-02T07:23:50Z",
     "labels": [
       "area:io",
       "needs-triage"
@@ -98,7 +98,7 @@
     "title": "M4: read CPEG and SAX elements from Abaqus decks",
     "body": "Part of finishing M4. `deck.read` (Abaqus) cannot read the elements FieldCraft now writes:\n- CPEG3, CPEG4, CPEG6 and CPEG8 (generalized plane strain), with `*SOLID SECTION, REF NODE=` and its initial length on the data line;\n- SAX1 and SAX2 (axisymmetric shells), with `*SHELL SECTION` on an axisymmetric model.\n\nScope:\n- Read these elements and their sections into the model.\n- Round-trip tests: what `deck.abaqus` writes for the GPS and axisymmetric shell oracle cases reads back to the same model.\n- Every keyword and data-line meaning comes from the public Abaqus manual, quoted from the manual page itself.\n\nCoordinate with #98 and #1236, which are in the same reader (`crates/decks`).\n",
     "state": "open",
-    "updated_at": "2026-12-02T06:46:14Z",
+    "updated_at": "2026-12-02T07:19:44Z",
     "labels": [
       "enhancement",
       "area:solver",
@@ -564,7 +564,7 @@
     "title": "Allow deleting a body mesh from the Model Browser",
     "body": "## Current behavior\n\nAfter generating a body mesh, the desktop Model Browser offers a way to replace it by generating another mesh. There is no direct action on the selected body or mesh entry to remove just its generated mesh. This makes it hard to return one body to its unmeshed state while preparing a multi-body model.\n\n## Requested behavior\n\nAdd a **Delete Mesh** action to the Model Browser context menu for a meshed body or its mesh entry. Route the action through the existing `mesh.clear` command with the selected body explicitly supplied. Calling `mesh.clear` without a body list targets obsolete bodies after partition changes.\n\n## Acceptance check\n\n1. Mesh two bodies and invoke **Delete Mesh** on one of them in the Model Browser.\n2. The selected body's elements and its now-unused nodes disappear from the viewport and browser counts. Both CAD bodies, the other body's mesh, and any nodes it still uses remain available.\n3. Surface any affected label-based sets or invalidated results using the existing clear-mesh behavior. A single Undo restores the removed mesh. The body can also be meshed again directly.\n\nRelated work covers per-body mesh replacement (#267) and Model Browser context actions (#269).\n",
     "state": "open",
-    "updated_at": "2026-11-27T15:51:20Z",
+    "updated_at": "2026-12-02T07:24:30Z",
     "labels": [
       "area:mesh",
       "needs-triage"
