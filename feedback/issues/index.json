@@ -1,5 +1,31 @@
 [
   {
+    "number": 1282,
+    "title": "M15: follower pressure and contact on generalized plane strain sections at finite strain",
+    "body": "Follow-up of #1278. With nonlinear geometry, a generalized plane strain section's loaded edge area is the edge length times t·λz, where the fibre stretch λz = 1 + r(x)·q depends on the reference point's (w, θx, θy). #1278 refuses follower pressure and contact on such sections by name when nonlinear geometry is on.\n\nScope:\n- Follower pressure with nodal forces f_a = −p t ∫ N_a n λz ds. Its load stiffness gains the λz factor, the ∂λz/∂u terms, and a rectangular block on the reference unknowns that has no counterpart on the reference rows. This needs an assembly route for that block and a cited decision on its skew part.\n- Mortar contact with the same λz weight in its integrals and tangent.\n- Verification against a published or closed-form reference (to be found). Linear and plane-strain results stay unchanged bit for bit.\n\nDerivation: the #1278 expert notes (x-1278-gps-nl §1.7).",
+    "state": "open",
+    "updated_at": "2026-12-02T04:39:48Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1282"
+  },
+  {
+    "number": 1281,
+    "title": "M4: LS-DYNA decks for axisymmetric solids (*SECTION_SHELL ELFORM 15)",
+    "body": "Part of finishing M4's decks (see #1277). `deck.lsdyna` refuses axisymmetric continuum sections today (`crates/decks/src/lsdyna/elements.rs`: \"its axisymmetric forms count loads per radian; not verified\").\n\nThe public LS-DYNA Keyword User's Manual (Vol. I, R14) now settles what was unverified:\n- `*SECTION_SHELL` ELFORM 15 is the 2D axisymmetric volume-weighted solid (xy plane, y the axis of symmetry), and for formulation 15 nodal loads are interpreted per radian;\n- ELFORM 14 (area-weighted) is stated unsuitable for implicit linear and eigenvalue analysis, so it is not used.\n\nScope:\n- Map axisymmetric (no twist) tri3/quad4 sections to `*SECTION_SHELL` ELFORM 15, with concentrated loads and edge pressures as the model's totals divided by 2π, and whatever else the manual's cards require (quoted from the manual pages in the module docs).\n- Keep refusing by name what has no counterpart (twist, quadratic elements, incompatible modes, mixing 2D element types).\n- Tests: the written cards checked field by field against the manual's layout, and the axisymmetric oracle cases' closed forms (e.g. Lamé thick cylinder, axisymmetric pressure vessel) used to check the per-radian scaling of the loads.\n- docs/manual deck-support table updated.\n\nFacts are quoted from the vendor's public manual pages; no commercial product is run.",
+    "state": "open",
+    "updated_at": "2026-12-02T04:34:25Z",
+    "labels": [
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1281"
+  },
+  {
     "number": 1279,
     "title": "M20: crack propagation by remeshing (K/J-driven direction and advance, Paris fatigue growth); phase-field later",
     "body": "M20. The roadmap plans J, K and Paris growth rates (RFC 0002, #1039) and cohesive zones along a path set in advance, but has no solver that advances a crack through the model. This issue adds one.\n\n**Crack propagation by remeshing.** Each step works as follows:\n1. Solve.\n2. Compute K and J along the front from the RFC 0002 domain and interaction integrals.\n3. Choose the direction by the maximum tangential stress criterion (Erdogan & Sih 1963, doi 10.1115/1.3656897), or by maximum energy release rate.\n4. Choose the advance: a fixed increment, or for fatigue a cycle block by Paris's law (Paris & Erdogan 1963, doi 10.1115/1.3656900).\n5. Move the crack geometry, remesh around the new front with our own tet and hex meshers (crack-front rings from the hex mesher), and map the state onto the new mesh.\n\nThe method follows the 2D quasi-automatic scheme of Bittencourt, Wawrzynek, Ingraffea & Sousa 1996 (doi 10.1016/0013-7944(95)00247-2), then extends to 3D fronts. All steps and remeshes are bounded, and the solver reports when it stops early: the front reaching a boundary, K below threshold, fracture toughness exceeded, or the cap reached.\n\nVerification:\n- 2D: the crack path in published mixed-mode tests (Bittencourt et al. 1996).\n- 3D: the growth of a semi-elliptical surface crack against published K solutions along the front.\n- Fatigue: constant-amplitude growth curves a(N) against closed-form integration of Paris's law for a centre-cracked plate.\n\n**Later, as a separate piece: phase-field brittle fracture** (Bourdin, Francfort & Marigo 2000, doi 10.1016/S0022-5096(99)00028-9; Miehe, Hofacker & Welschinger 2010, doi 10.1016/j.cma.2010.04.011), for cracks whose path is unknown in advance and for branching. XFEM stays \"later\" in M20.\n\nDepends on #1039 (the crack definition and domain-integral J) and step 5 of RFC 0002 (interaction-integral K).\n\nIf remeshing proves wrong for us, it will show on curved 3D fronts, where every remesh must keep a valid crack-front mesh. That is the reason for the phase-field option.\n",
