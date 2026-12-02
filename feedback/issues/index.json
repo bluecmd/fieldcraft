@@ -272,15 +272,18 @@
     "title": "Hex: mapped all-hex sphere (seven-block cubed sphere)",
     "body": "Part of the M5 epic (structured hex). A small, self-contained piece of work.\n\n### Today\n`analytic-sphere` in the corpus is refused by every structured hex method: it has one face and one edge, not six faces and twelve edges (docs/meshing/corpus.md). A sphere, or a ball inside a body, is a common sub-region.\n\n### Wanted\nA mapped all-hex mesh of a sphere by the standard seven-block layout: an inner cube and six blocks between the cube's faces and the sphere, each a transfinite block projected onto the sphere. The \"cubed sphere\" is from Ronchi, Iacono & Paolucci, *The \"cubed sphere\": a new method for the solution of partial differential equations in spherical geometry*, J. Comput. Phys. 124:93–114, 1996. Use the existing `mesh.block` and TFI machinery (`crates/mesh/src/hex/mapped.rs`), and add it as a scheme that `mesh.hex.generate` tries for a body that is one spherical face. Expose the inner cube's size as a ratio, default 0.5.\n\n### Acceptance\n- `analytic-sphere` meshes all-hex in the corpus, with the hex8/hex20 minimum scaled Jacobian reported and blessed.\n- The volume converges to 4/3 π r³ at the expected order for hex8 and hex20.\n- Deterministic.\n- A test with a sphere under external pressure against Lamé's solid sphere (Timoshenko & Goodier §141).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
     "state": "open",
-    "updated_at": "2026-12-01T22:30:10Z",
+    "updated_at": "2026-12-02T13:54:18Z",
     "labels": [
       "enhancement",
       "help wanted",
+      "claimed",
       "size: S",
       "area:mesh",
       "needs-triage"
     ],
-    "assignees": [],
+    "assignees": [
+      "jb510"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1266"
   },
   {
