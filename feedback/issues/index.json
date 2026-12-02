@@ -4,7 +4,7 @@
     "title": "solver: a nonlinear elastic step stalls at its second increment on a lightly loaded model (energy criterion against round-off)",
     "body": "Found while verifying #1278. A nonlinear static step on a nearly linear, lightly loaded model fails with \"the residual grows\". In the reported cases the strain is 1e-7, the step uses plain plane strain or generalized plane strain, and the tolerances are the defaults. The first increment converges.\n\nCause (`crates/solver/src/nonlinear.rs`): the second increment starts from the linear extrapolation of the first, which already solves this nearly linear problem to round-off. The energy criterion's reference (`first_energy`) is then the work of a round-off correction, so `energy / first` stays of order 1 and is never met. The round-off rule needs the residual at a thousandth of the force tolerance, and the noise sits at about 2e-9 of the force scale. The residual noise then rises twice in a row and the increment is cut, again and again.\n\nThe module doc already states the remedy (an increment that starts within the force tolerance waives the energy criterion, \"whose reference would be round-off\"), but limits it to path-dependent materials (`started_converged = self.path_dependent && …`). The stated reason holds for elastic materials too.\n\nProposed fix: waive the energy criterion for every increment that starts within the force tolerance, and correct the module doc to match. The force and displacement criteria still apply. `nl-*` oracle fixtures may move within their tolerances and need a bless.\n\nRegression test: a plane strain model at strain 1e-7 in a nonlinear static step with default tolerances and increments equals the linear result within 1e-5 of the largest displacement. This is #1278's bar 3, which exposed the defect.",
     "state": "open",
-    "updated_at": "2026-12-02T06:58:22Z",
+    "updated_at": "2026-12-02T07:15:01Z",
     "labels": [
       "area:solver",
       "needs-triage"
@@ -64,19 +64,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1282"
-  },
-  {
-    "number": 1281,
-    "title": "M4: LS-DYNA decks for axisymmetric solids (*SECTION_SHELL ELFORM 15)",
-    "body": "Part of finishing M4's decks (see #1277). `deck.lsdyna` refuses axisymmetric continuum sections today (`crates/decks/src/lsdyna/elements.rs`: \"its axisymmetric forms count loads per radian; not verified\").\n\nThe public LS-DYNA Keyword User's Manual (Vol. I, R14) now settles what was unverified:\n- `*SECTION_SHELL` ELFORM 15 is the 2D axisymmetric volume-weighted solid (xy plane, y the axis of symmetry), and for formulation 15 nodal loads are interpreted per radian;\n- ELFORM 14 (area-weighted) is stated unsuitable for implicit linear and eigenvalue analysis, so it is not used.\n\nScope:\n- Map axisymmetric (no twist) tri3/quad4 sections to `*SECTION_SHELL` ELFORM 15, with concentrated loads and edge pressures as the model's totals divided by 2π, and whatever else the manual's cards require (quoted from the manual pages in the module docs).\n- Keep refusing by name what has no counterpart (twist, quadratic elements, incompatible modes, mixing 2D element types).\n- Tests: the written cards checked field by field against the manual's layout, and the axisymmetric oracle cases' closed forms (e.g. Lamé thick cylinder, axisymmetric pressure vessel) used to check the per-radian scaling of the loads.\n- docs/manual deck-support table updated.\n\nFacts are quoted from the vendor's public manual pages; no commercial product is run.",
-    "state": "open",
-    "updated_at": "2026-12-02T05:12:53Z",
-    "labels": [
-      "area:io",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1281"
   },
   {
     "number": 1279,
