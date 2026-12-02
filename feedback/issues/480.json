@@ -12,13 +12,6 @@
   "url": "https://github.com/tangency-labs/fieldcraft/issues/480",
   "comments": [
     {
-      "author": "bomtobe-hgkim",
-      "body": "One useful parity check would be: each bundled skill appears in prompts/list under a stable name, and prompts/get returns the same Markdown as the skill source shipped with the app. That catches cases where a client can discover a prompt but gets missing or stale content. I work on Orke at BOMTOBE; I haven’t used Fieldcraft, so this is a test suggestion based on the issue, not a report of behavior.",
-      "created_at": "2026-10-18T16:03:32Z",
-      "updated_at": "2026-10-18T16:03:32Z",
-      "url": "https://github.com/tangency-labs/fieldcraft/issues/480#issuecomment-6252039553"
-    },
-    {
       "author": "jyviko",
       "body": "Thank you @bomtobe-hgkim, that's a good test to have: every bundled skill listed under a stable name in `prompts/list`, and `prompts/get` returning exactly the shipped skill source. It catches the discoverable-but-stale case nicely. We'll include it when this one is picked up.",
       "created_at": "2026-10-18T16:13:21Z",
