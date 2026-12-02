@@ -314,15 +314,18 @@
     "title": "Hex: quadratic pyramid (pyramid13) transitions so order-2 hex–tet cells conform",
     "body": "Part of the M5 epic (structured hex).\n\n### Today\n`mesh.cells` joins a tet cell to hex cells with a layer of pyramid5 elements (`crates/mesh/src/transition.rs`, Owen, Canann & Saigal 1997), but only for linear meshes. With `\"order\": 2` (hex20 next to tet10) the transition is refused (\"pyramid transitions are linear (pyramid5); order 2 is tied\", `crates/engine/src/cmd/cells.rs:320`), and the cells are tied by dual mortar instead of sharing nodes.\n\n### Wanted\nA quadratic pyramid (13 nodes) so an order-2 mesh is conforming across the hex–tet interface:\n1. **Element**: pyramid13 shape functions and a pyramid integration rule in `crates/fem/src/basis.rs`, from a published source (Bedrosian, IJNME 35(1):95–108, 1992, already cited for pyramid5; or Zgainski, Coulomb, Maréchal, Claeyssen & Brunotte, *A new family of finite elements: the pyramidal elements*, IEEE Trans. Magn. 32(3), 1996). Include `ElementKind::Pyramid13`, appended last so the stored kind numbers don't move, and a results-encoding bump.\n2. **Quality**: a certified Jacobian check for pyramid13, next to pyramid5's in `crates/mesh/src/quality/jacobian.rs`.\n3. **Transition**: `transition.rs` places mid-side nodes on the pyramids' edges, shared with the hex20 faces and the tet10 sides. Remove the order-2 refusal in `cells.rs`.\n4. **Decks**: write it where a public manual defines a 13-node pyramid; refuse it by name elsewhere.\n\n### Acceptance\n- A patch test and a convergence test on pyramid13 meshes.\n- The tied hex–tet bar from M5's verification, meshed at order 2, conforms (no tie) and gives the same tension result to 1e-6.\n- A mesh-quality test on a corpus part split into hex and tet cells.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
     "state": "open",
-    "updated_at": "2026-12-01T22:30:05Z",
+    "updated_at": "2026-12-02T20:50:06Z",
     "labels": [
       "enhancement",
       "help wanted",
+      "claimed",
       "size: M",
       "area:mesh",
       "needs-triage"
     ],
-    "assignees": [],
+    "assignees": [
+      "jb510"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1264"
   },
   {
