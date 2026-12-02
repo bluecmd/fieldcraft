@@ -1,5 +1,5 @@
 {
   "upstream": "tangency-labs/fieldcraft:develop",
   "mirror": "bluecmd/fieldcraft:upstream-develop",
-  "sha": "67a77629b2d8e3c9efc2b39a6827f1deace20a08"
+  "sha": "9da0ab0ff2650c79b5ac5bef76fde21c2d2c1712"
 }
