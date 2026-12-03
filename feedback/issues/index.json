@@ -1,5 +1,20 @@
 [
   {
+    "number": 1325,
+    "title": "fv: the finite-volume flow solver core (zonal hybrid S1)",
+    "body": "Part of M26 (CFD: finite volume), and the first step of the zonal hybrid for wall-bounded flow: a body-fitted finite-volume zone at the wall, coupled to the lattice Boltzmann solver in the bulk and the wake. This issue covers **S1**, the finite-volume solver on its own, with no coupling yet.\n\n**Decided by the maintainer (2026-12-03):**\n- Isothermal, weakly compressible and pressure-based, with the lattice's equation of state p = c_s²ρ.\n- Cell-centred and collocated: ρ and u at cell centres, on hex8 and wedge6 meshes through a face list.\n- Second-order central convection in the form that conserves kinetic energy (Morinishi et al. 1998; Mahesh et al. 2004), and least-squares gradients.\n- A fractional step whose time scheme is single-stage and second order: no Runge–Kutta, because stage data would later need time interpolation at the interface (Suss et al. 2023).\n- The pressure Helmholtz equation is coupled at second order in time and solved with the existing sparse Cholesky, factored once.\n- Boundaries: no-slip walls, periodic, inflow and outflow, plus a receiver port two cell layers deep, fed from closed-form fields.\n- The wall force is integrated over wall faces and split into pressure and friction.\n- New crate `fieldcraft-fv` at L2, after `solver` in the intra-layer order.\n- Out of scope here: the lattice coupling, a subgrid model, SIMPLE, PISO, multigrid, GPU, moving meshes (ALE) and the inflation mesher.\n\n**Exit checks.** Each is checked against theory or a published benchmark, with its order or band:\n- Free stream preserved on distorted hex and wedge meshes.\n- Couette and Poiseuille flow.\n- Taylor–Green vortex: viscous decay with an observed order of 2, and kinetic-energy drift in the inviscid limit with its order in Δt.\n- An acoustic pulse at c_s with the bulk-viscosity decay (the maintainer signs the bar), and a convected vortex.\n- A vortex through the receiver port.\n- Annular Couette torque (checks the wall-force integral).\n- Lid-driven cavity against Ghia, Ghia & Shin 1982.\n- Schäfer–Turek 2D-1 and 2D-2 on a body-fitted mesh, within the published bands.\n- Measured cost in µs per cell-step, and the Cholesky factor size.\n\nBefore any code: a finite-volume and zonal-coupling part in `docs/solvers/literature.md`, and the hybrid sentence in ROADMAP M26 rewritten to match.\n\nReferences: Suss, Mary, Le Garrec & Marié 2023 (doi:10.2514/6.2023-3433); Kim & Moin 1985; Ferziger, Perić & Street 2020, ch. 9; Rhie & Chow 1983; Morinishi et al. 1998; Ghia, Ghia & Shin 1982; Schäfer & Turek 1996.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "state": "open",
+    "updated_at": "2026-12-03T04:04:03Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "area:cfd",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1325"
+  },
+  {
     "number": 1318,
     "title": "Results probe can't be dismissed (Esc, empty-space click and Clear selection don't close it)",
     "body": "On a results plot, a plain click in the viewport probes the nearest node (`viewport.rs` `click` → `probe_at`). The probe's marker and value box then stay in the view. Nothing the user can do closes them: Esc, a click on empty space, the right-click menu's *Clear selection* and the selection bar's × all clear the *selection*, which is empty because the click probed rather than selected. Another click only moves the probe to another node. In the code, `app.probe` is reset only when the document changes or a probe fails.\n\n**Steps:** File › Samples › cantilever (opens with results shown), click a node on the model, then try Esc or a click on empty space. The probe box stays.\n\n**Proposed:** Esc, and a plain click on empty space (no face under the pointer), clear the probe as they clear a selection. Optionally the probe box also gets a close button.\n\nFound while testing #1201 on Windows 11. The behaviour is the same on `develop`.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._",
@@ -266,15 +281,18 @@
     "title": "Hex: quality optimisation after the structured meshers (corpus parts below 0.2 scaled Jacobian)",
     "body": "Part of the M5 epic (structured hex).\n\n### Today\nSome structured hex meshes in the corpus are valid but poor (docs/meshing/corpus.md, minimum scaled Jacobian):\n\n| Part | Method | hex8 min SJ | hex20 min SJ |\n|---|---|---|---|\n| `loft-transition` | sweep | 0.154 | 0.109 |\n| `thin-ribs` | extrude | 0.114 | 0.114 |\n| `cantilever-i-beam`, `i-beam` | extrude | 0.308 | 0.308 |\n\n(`sharp-wedge`, 0.014, is limited by its own sharp angle and is out of scope.)\n\n### Wanted\nA quality stage after the structured meshers that improves the worst elements without moving boundary nodes off the geometry. Implement it from published methods, e.g.:\n- Mesh optimisation of the scaled Jacobian or condition number (Knupp, *Achieving finite element mesh quality via optimization of the Jacobian matrix norm and associated quantities*, IJNME 48:1165–1185, 2000).\n- Untangling and smoothing (Knupp 2001).\n- For sweeps, better interior node placement between source and target (Roca & Sarrate, *An automatic and general least-squares projection procedure for sweep meshing*, 2006).\n\nRequirements:\n- Bounded iterations, reported when it stops early.\n- Certified validity before and after.\n- Deterministic.\n\n### Acceptance\n- In the corpus, each listed part's min scaled Jacobian improves to a target stated in the PR, with the regenerated corpus table and no part made worse.\n- One oracle case shows no change in results within tolerance on a part whose mesh moves.\n\nRelated: #899 (the round-disk O-grid's quality depends on its rim count).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
     "state": "open",
-    "updated_at": "2026-12-03T01:46:57Z",
+    "updated_at": "2026-12-03T04:01:43Z",
     "labels": [
       "enhancement",
       "help wanted",
+      "claimed",
       "size: M",
       "area:mesh",
       "needs-triage"
     ],
-    "assignees": [],
+    "assignees": [
+      "jb510"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1268"
   },
   {
