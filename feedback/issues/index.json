@@ -138,7 +138,7 @@
     "title": "fv: grid-scale lift noise grows on the open cylinder and diverges at Re 200",
     "body": "The FV core (`crates/fv`) grows grid-scale noise in the lift on the open-domain cylinder, and diverges at Re 200.\n\n**Runs** (branch `fv-1325-cylinder-wake`, `crates/fv/examples/cylinder_wake.rs`; Ma 0.01, acoustic CFL 9–12.5, inflow ramp over nine acoustic periods):\n- Re 100, 25,556 cells: c_l noise rms 1.6e-2 at t = 30 D/U, 4.1e-2 at t = 150.\n- Re 200, 33,676 cells: the noise doubles every ~9 D/U, rms 72 by t = 140.\n\nC_d and St are clean over the quoted windows (Re 100: C_d 1.352, St 0.1650 against Williamson 1989's 0.1643; Re 200: St 0.1968 against 0.1970). The vorticity pictures show faint streaks along block seams near the cylinder and at the outflow.\n\nNot diagnosed. Candidates to rule out first: the face filter's strength at the block seams (skewed and stretched cells), the outflow treatment, and the coupling between the acoustic CN step and the explicit convection at this acoustic CFL.\n\nDone when: Re 200 runs to t = 300 D/U with the c_l noise rms bounded, the cause named and a regression test in the heavy tier.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
     "state": "open",
-    "updated_at": "2026-12-03T20:50:05Z",
+    "updated_at": "2026-12-04T15:58:00Z",
     "labels": [
       "needs-triage"
     ],
