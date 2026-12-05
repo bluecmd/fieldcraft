@@ -1,5 +1,46 @@
 [
   {
+    "number": 1379,
+    "title": "results: slices through a 3D finite-volume result (unstructured hex and wedge cells)",
+    "body": "Follow-up of #1376 (owner decision F8 a).\n\n#1376 shows a finite-volume step's fields on the mesh's faces (2D cases, wall surfaces), streamlines and probes. A 3D case also needs a slice through the cells: a plane cut of the hex8 and wedge6 cells with the cell or nodal field on it, as `results.slice` does for the lattice's grid.\n\nScope: `results.slice` for FV results (axis-aligned and arbitrary planes), the cut polygons per cell, colouring from the nodal-averaged field, the same controls in the Results panel; headless pictures and VTU export of the slice.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+    "state": "open",
+    "updated_at": "2026-12-05T02:43:10Z",
+    "labels": [
+      "area:mesh",
+      "area:cfd",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1379"
+  },
+  {
+    "number": 1378,
+    "title": "fv: a slip (symmetry) wall condition on the CPU and the GPU zone",
+    "body": "Follow-up of #1376 (owner decision F5 a).\n\nThe finite-volume zone has walls (no slip, rigid motion), inflow, pressure outflow, periodic pairs and receiver ports, but no slip wall. A slip wall is a symmetry plane (half models) and a frictionless far-field side (a wake case without inflow on its lateral sides, which also runs on the GPU without inflow).\n\nScope: `Condition::Slip` in `crates/fv` (zero normal velocity and normal mass flux, zero tangential traction; the gradients' boundary values and the viscous stress accordingly), the same on the GPU zone, a region condition and form row in the app.\n\nVerification: a symmetry plane through a symmetric flow gives the whole model's solution on the half (the Schäfer–Turek cylinder is not symmetric; use plane Poiseuille flow with the centreline as the plane, and the lid-driven cavity's symmetric initial transient); GPU parity within the existing bound.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+    "state": "open",
+    "updated_at": "2026-12-05T02:43:10Z",
+    "labels": [
+      "area:cfd",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1378"
+  },
+  {
+    "number": 1377,
+    "title": "mesh: a 2D flow mesh command (wall layer and free quads, extruded one cell)",
+    "body": "Follow-up of #1376 (owner decision F3 c).\n\nMeshing a 2D flow case for the finite-volume solver today needs datum partitions into blocks, edge seeds and `mesh.hex.blocks` (an O-grid round each obstacle). That suits an analyst; most users want to pick the flow region's face and get a mesh.\n\nGoal: one command (and its form) that meshes a planar section of a body for 2D flow:\n- a wall layer on the faces it names: first cell height, growth rate, layer count (or until the cells are isotropic);\n- free quadrilaterals of a size field elsewhere (local sizes and growth as today);\n- extruded one cell through the depth, element faces tagged with the body's faces, so a fluid region's boundaries and the automatic 2D periodic pairing work as with the block mesh.\n\nExit checks: the cylinder of the #1376 sample meshes with a first cell of 0.0195 D and non-orthogonality and scaled Jacobian within the fluid region check's limits; St at Re 100 within the sample's tolerance on this mesh.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+    "state": "open",
+    "updated_at": "2026-12-05T02:43:08Z",
+    "labels": [
+      "area:mesh",
+      "area:cfd",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1377"
+  },
+  {
     "number": 1376,
     "title": "fv: finite-volume fluid analysis in the app (model, commands, forms, results, cylinder sample)",
     "body": "The finite-volume solver (`crates/fv`, `crates/fv-gpu`) has no way in from the app: no command, no model data, no form, no results view. Today an FV case can only be run from Rust tests or a script.\n\nGoal: an FV fluid analysis is a model you build, save, solve and inspect in FieldCraft, like the lattice fluid analysis.\n\n- **Model:** a fluid domain that can be solved by the finite-volume method, with the FV mesh (hex and wedge cells, 2D as one cell through the depth), fluid properties, boundaries (wall, inflow, outflow, periodic, symmetry) and solver parameters (time step or Courant number, end time, output interval, CPU or GPU), saved in the `.fieldcraft` file.\n- **Pre-processing:** mesh the fluid region, assign boundaries by picking faces, check the case (cell quality and aspect ratio, boundary coverage, Courant and viscous numbers, Mach number) before solving.\n- **Solve:** a `solve.fluid` path for FV, run as a background job with progress and cancel, on the GPU when one is present and the case is supported, otherwise the CPU.\n- **Post-processing:** velocity, pressure and vorticity fields, streamlines, forces on walls (C_d, C_l), probes, lift and drag histories with the Strouhal number, and animation over time. Exports (VTK, CSV).\n- **Sample:** the cylinder wake at Re 100 as a sample model, opened from the start page, not a script.\n\nEverything is a command and works headless. The UI reuses the fluid domain's existing patterns and stays simple: sensible defaults, few required fields, and checks that explain themselves.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
