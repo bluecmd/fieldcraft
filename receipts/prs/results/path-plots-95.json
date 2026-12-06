@@ -8,6 +8,6 @@
   "head_sha": "0b32448242f693680985eb8e67b88bb78490b061",
   "pr": "https://github.com/tangency-labs/fieldcraft/pull/730",
   "media": "attached",
-  "updated_at": "2026-12-06T02:15:51.615Z",
-  "error": "gh: Server Error (HTTP 502)\n"
+  "updated_at": "2026-12-06T02:30:52.568Z",
+  "error": "Wait for a matching granted issue claim before requesting publication."
 }
