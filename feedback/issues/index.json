@@ -1,5 +1,33 @@
 [
   {
+    "number": 1415,
+    "title": "perf(explicit): eliminate per-face heap allocations and parallelize contact surface prep",
+    "body": "### Current behaviour\n\n`crates/explicit/src/contact.rs` allocates `Vec`s per face/clip edge on every explicit increment and computes `depths`/`FaceInfo`/`Grid` serially. Baseline (`3,456` hex8, 113 increments, Coulomb friction): `668.901 ms`.\n\n### What you need and why\n\nReplace per-face/clip-edge heap allocations in `crates/explicit/src/contact.rs` with stack-allocated buffers and reusable scratch memory, and parallelize contact surface preparation (`current_volume`, `fill_face_info`, `Grid::new`) with bit-identical explicit solve parity.\n\n### Expected behaviour\n\nStack-allocate contact clipping/positions and parallelize contact surface prep (`668.901 ms -> 488.373 ms`, **1.37x**). Verified fix ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-12-06T04:39:11Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1415"
+  },
+  {
+    "number": 1413,
+    "title": "perf(solver): cache constant linear elastic stiffness CSR in nonlinear static",
+    "body": "### Current behaviour\n\nIn small-strain nonlinear static steps (`!finite`), linear elastic elements (`kinematics(e).is_none()`) are re-integrated on every Newton iteration and line-search residual call. Baseline (`1,920` Hex8, 90% linear / 10% J2 plastic, 40 evals): `eval40_ms = 227.955 ms`, `solve_ms = 1,047.098 ms`.\n\n### What you need and why\n\nPre-assemble constant linear elastic stiffness CSR once for small-strain non-path-dependent elements and reuse it across Newton iterations and line-search residual evaluations to eliminate redundant element integration.\n\n### Expected behaviour\n\nCache constant `linear_stiffness: Option<Csr>` once per small-strain nonlinear static solve with exact numerical parity (`eval40_ms` `227.955 ms -> 33.427 ms`). Verified fix ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-12-06T04:38:03Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1413"
+  },
+  {
     "number": 1411,
     "title": "perf(solver): parallelize Reduction::reduce and eliminate O(nnz log deg) binary search in Csr::mirror_lower",
     "body": "### Current behaviour\n\n1. `crates/solver/src/constraints.rs` (`Reduction::reduce`) runs serially on 1 thread even in the Dirichlet-only `!has_dependents` case, allocating `mark`/`acc`, performing `1.0 * v * 1.0`, and sorting already-sorted indices.\n2. `crates/solver/src/sparse.rs` (`Csr::mirror_lower`) performs a `binary_search` per upper-triangle entry (`O(nnz log deg)`).\n\nBaseline (`--release`, `24x24x24` 3D grid, `41,472` mesh DOFs, `3.087M` nnz, 15 iters):\n- `selection_sorted`: `438.68 ms`\n- `selection_permuted`: `661.10 ms`\n- `dependents_permuted`: `1,009.07 ms`\n- `mirror_lower`: `313.12 ms`\n\n### What you need and why\n\nParallelize `Reduction::reduce` across both `!has_dependents` and `has_dependents` paths and eliminate the `O(nnz log deg)` binary search overhead in `Csr::mirror_lower` for large 3D FEA sparse assemblies.\n\n### Expected behaviour\n\nParallel `!has_dependents` selection fast path + parallel blocked Gustavson `has_dependents` in `Reduction::reduce`, and monotonic `O(nnz)` cursor sweep in `Csr::mirror_lower`, preserving bit-identical results across thread counts. A verified fix is ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
