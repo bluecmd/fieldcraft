@@ -14,20 +14,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1417"
   },
   {
-    "number": 1415,
-    "title": "perf(explicit): eliminate per-face heap allocations and parallelize contact surface prep",
-    "body": "### Current behaviour\n\n`crates/explicit/src/contact.rs` allocates `Vec`s per face/clip edge on every explicit increment and computes `depths`/`FaceInfo`/`Grid` serially. Baseline (`3,456` hex8, 113 increments, Coulomb friction): `668.901 ms`.\n\n### What you need and why\n\nReplace per-face/clip-edge heap allocations in `crates/explicit/src/contact.rs` with stack-allocated buffers and reusable scratch memory, and parallelize contact surface preparation (`current_volume`, `fill_face_info`, `Grid::new`) with bit-identical explicit solve parity.\n\n### Expected behaviour\n\nStack-allocate contact clipping/positions and parallelize contact surface prep (`668.901 ms -> 488.373 ms`, **1.37x**). Verified fix ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
-    "state": "open",
-    "updated_at": "2026-12-06T04:39:11Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1415"
-  },
-  {
     "number": 1413,
     "title": "perf(solver): cache constant linear elastic stiffness CSR in nonlinear static",
     "body": "### Current behaviour\n\nIn small-strain nonlinear static steps (`!finite`), linear elastic elements (`kinematics(e).is_none()`) are re-integrated on every Newton iteration and line-search residual call. Baseline (`1,920` Hex8, 90% linear / 10% J2 plastic, 40 evals): `eval40_ms = 227.955 ms`, `solve_ms = 1,047.098 ms`.\n\n### What you need and why\n\nPre-assemble constant linear elastic stiffness CSR once for small-strain non-path-dependent elements and reuse it across Newton iterations and line-search residual evaluations to eliminate redundant element integration.\n\n### Expected behaviour\n\nCache constant `linear_stiffness: Option<Csr>` once per small-strain nonlinear static solve with exact numerical parity (`eval40_ms` `227.955 ms -> 33.427 ms`). Verified fix ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
@@ -172,7 +158,7 @@
     "title": "mesh: optimal triangle-to-quad matching (Edmonds), in place of greedy pairing (#1353)",
     "body": "Part of #1353 (step 1; study #1383, §4.4, §5.2, §5.4).\n\n### Current behaviour\nTriangles are paired into quads **greedily**, best first: in `quad::free` (planar faces, used by mapped and swept hex meshing) and in #1382's `mesh.shell` `quad4`. On an equilateral triangle mesh, greedy pairing left 22% of the elements as triangles (Blossom-Quad §3, Fig. 1). Every leftover triangle becomes three quads around a valence-3 node after the split.\n\n### What you need and why\nAn optimal matching is the shared core of every quad option in #1353. It gives the fewest triangles possible and then the best quads. The study's §5.2 sets the rule \"a triangle only where no matching with more quads exists\" as a maximum-weight matching.\n\n### Expected behaviour\n- **A new module `fieldcraft_mesh::matching`:** Edmonds' maximum-weight matching on general graphs (the primal–dual blossom algorithm, O(n³) worst case).\n  - Implemented from the papers: Edmonds 1965; Galil 1986; Kolmogorov 2009 for greedy initialization.\n  - Integer weights only; vertices and edges processed in index order; no hash maps. The result is deterministic.\n  - Work and size caps, with `Result` errors. No panics.\n  - No dependency. `rustworkx-core` (Apache-2.0) may be used as a test cross-check only if the maintainer agrees (#1353, question on our own matching code). **Not** Blossom IV or V: their licences are research-only.\n- **Lexicographic weights** w_e = K − c_e + b_i + b_j, with K = C·⌈n_t/2⌉ + B·n_t + 1 (study §5.2):\n  - c_e: integer badness C·(1 − η) of the quad, with C = 1000.\n  - b_i: a bonus that keeps forced triangles off B-rep curves.\n  - The result has as many quads as possible, then the least badness.\n- **Used at once in:**\n  - `quad::free`, replacing the greedy step. The split stays.\n  - #1382's shell recombination, replacing the greedy step. The split stays.\n- **Expected effect** (Blossom-Quad Table I, matching at 2h then split): worst quad η 0.39 against 0.30, mean 0.85 against 0.73.\n\n### Tests\n- Optimality against brute-force enumeration on every seeded random graph of up to about 12 vertices.\n- Blossom-Quad Fig. 6 (a triangulation with no perfect matching): the minimum number of triangles is left.\n- A proof test that one more quad always wins over any change in badness.\n- Determinism across runs.\n- Hostile input.\n- The #1353 step 0 corpus baseline moves only in the expected direction; fixtures are re-blessed in the same PR.\n\n### References\n- J. Edmonds, *Paths, trees, and flowers*, Canad. J. Math. 17:449–467, 1965, DOI 10.4153/CJM-1965-045-4; *Maximum matching and a polyhedron with 0,1-vertices*, J. Res. NBS 69B:125–130, 1965, DOI 10.6028/jres.069B.013.\n- Z. Galil, *Efficient algorithms for finding maximum matching in graphs*, ACM Comput. Surv. 18(1):23–38, 1986, DOI 10.1145/6462.6502.\n- V. Kolmogorov, *Blossom V*, Math. Prog. Comp. 1(1):43–67, 2009, DOI 10.1007/s12532-009-0002-8 (paper only).\n- J.-F. Remacle et al., *Blossom-Quad*, IJNME 89(9), 2012, DOI 10.1002/nme.3279 (paper only; Gmsh is GPL).\n",
     "state": "open",
-    "updated_at": "2026-12-06T02:47:10Z",
+    "updated_at": "2026-12-06T12:26:04Z",
     "labels": [
       "enhancement",
       "area:mesh",
@@ -2057,34 +2043,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/887"
-  },
-  {
-    "number": 885,
-    "title": "Solver: parallel assembly with fixed row ownership, bit-identical to serial",
-    "body": "### Current behaviour\n\nElement matrices of several families are already computed in parallel, but they are scattered into the sparse matrix one element after another, in a fixed order. On large solid models the serial scatter dominates assembly time.\n\n### What you need and why\n\nFollowing the review of #860, this is the third of the solver-speed pieces, on its own issue: parallel assembly of the stiffness and mass matrices with the serial result reproduced bit for bit. The implementation exists on my fork; it will be rebuilt as linear commits on current `develop`.\n\n### Expected behaviour\n\nOne small PR:\n\n- Element matrices are computed in bounded rounds; rows are divided among fixed owners, and each owner adds the contributions to its rows in the same element-label and local-node order as the serial path. No atomics and no partial sums that depend on the worker count.\n- Stiffness and mass matrices equal the serial ones bit for bit, including repeated nodes, and the first error reported is the same one.\n- Covered first: solid elements with consistent and lumped mass. Families not yet covered keep the serial path, named in the PR.\n- Tests: bit equality with the serial matrices for 1, 2 and 7 threads for every matrix kind covered.\n- Before and after assembly time in the PR, on models generated from the repository.\n\nNo environment variables and no stderr output in library code. The multiple right-hand-side solve is left to #807.\n\nPoint for your sign-off:\n\n- Is solids first, with the other families kept serial until each has its own equality test, the split you want, or should beams and shells be in the same PR?\n\n### Pictures\n\n_No response_\n\n### References\n\n- T. J. R. Hughes, *The Finite Element Method: Linear Static and Dynamic Finite Element Analysis*, Prentice-Hall, 1987 (assembly).\n- T. A. Davis, *Direct Methods for Sparse Linear Systems*, SIAM, 2006.\n",
-    "state": "open",
-    "updated_at": "2026-11-24T05:51:37Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/885"
-  },
-  {
-    "number": 884,
-    "title": "Solver: symbolic column counts in parallel, identical for any thread count",
-    "body": "### Current behaviour\n\nAfter the elimination tree is built, the symbolic factorisation walks the row subtrees one column at a time and accumulates the column counts serially. The numeric supernodal updates already run in parallel, so on large models this serial pass is a visible part of the set-up time.\n\n### What you need and why\n\nFollowing the review of #860, this is the second of the solver-speed pieces, on its own issue: the symbolic column counts in parallel, with the result unchanged. The implementation exists on my fork; it will be rebuilt as linear commits on current `develop`.\n\n### Expected behaviour\n\nOne small PR:\n\n- The columns are split into a fixed number of contiguous ranges; each range counts its reaches independently through `fieldcraft-parallel`; the counts are merged in range order.\n- The elimination tree, the column counts, the symbolic pattern, the factor-entry estimate and the factor-limit refusal are identical to the serial pass for every thread count.\n- Tests: equality with the serial pass for 1, 2 and 7 threads on structured and unstructured patterns built in the test, including the refusal at the factor limit.\n- Before and after time of the symbolic stage in the PR, on models generated from the repository.\n\nNo environment variables and no stderr output in library code. The multiple right-hand-side solve is left to #807.\n\nPoint for your sign-off:\n\n- Is a fixed range count as a constant in the code acceptable, or would you rather derive it from the matrix size?\n\n### Pictures\n\n_No response_\n\n### References\n\n- J. W. H. Liu, \"The role of elimination trees in sparse factorization\", SIAM J. Matrix Anal. Appl. 11 (1990) 134–172.\n- T. A. Davis, *Direct Methods for Sparse Linear Systems*, SIAM, 2006.\n",
-    "state": "open",
-    "updated_at": "2026-12-05T23:47:02Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/884"
   },
   {
     "number": 883,
