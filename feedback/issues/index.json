@@ -1,5 +1,19 @@
 [
   {
+    "number": 1417,
+    "title": "perf(solver): parallelize and cache-tile PSD O(N * M^2) modal superposition",
+    "body": "### Current behaviour\n\n`crates/solver/src/psd.rs` runs serial, untiled `m x m` modal superposition loops across nodes (thrashing L3/TLB across `m` separate buffers and doing `O(N*M^2)` `von_mises_bilinear` calls), plus serial shell modal stresses.\n\nMeasured `--release` baseline (`50,000` nodes x `80` modes): `1,763.817 ms` (`disp 326.389 ms`, `stress 1,437.428 ms`).\n\n### What you need and why\n\nLarge modal/PSD models spend excessive wall-clock time in serial untiled `O(N * M^2)` modal superposition and shell modal stress loops.\n\n### Expected behaviour\n\nParallelize, cache-tile, and symmetrize PSD modal superposition and shell modal stresses while preserving identical numerical results. A verified fix is ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-12-06T04:53:26Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1417"
+  },
+  {
     "number": 1415,
     "title": "perf(explicit): eliminate per-face heap allocations and parallelize contact surface prep",
     "body": "### Current behaviour\n\n`crates/explicit/src/contact.rs` allocates `Vec`s per face/clip edge on every explicit increment and computes `depths`/`FaceInfo`/`Grid` serially. Baseline (`3,456` hex8, 113 increments, Coulomb friction): `668.901 ms`.\n\n### What you need and why\n\nReplace per-face/clip-edge heap allocations in `crates/explicit/src/contact.rs` with stack-allocated buffers and reusable scratch memory, and parallelize contact surface preparation (`current_volume`, `fill_face_info`, `Grid::new`) with bit-identical explicit solve parity.\n\n### Expected behaviour\n\nStack-allocate contact clipping/positions and parallelize contact surface prep (`668.901 ms -> 488.373 ms`, **1.37x**). Verified fix ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
