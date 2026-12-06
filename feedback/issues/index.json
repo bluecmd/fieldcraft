@@ -1,5 +1,18 @@
 [
   {
+    "number": 1419,
+    "title": "flow: absorbing layers at open boundaries for FV and LBM (CPU and GPU)",
+    "body": "Open flow boundaries reflect pressure waves back into the domain, so a weakly compressible flow rings like a closed pipe. This adds absorbing layers to both flow solvers.\n\n## Evidence\nOn the 2D cylinder at Re 100 (FV, #1376), a transverse acoustic mode at 1.32 U/D, started by the start-up gust, stays undamped from t = 21.6 to 45 D/U and hides the vortex shedding in the lift signal.\n\n## Scope\n- **LBM** (`crates/lbm`, `crates/lbm-gpu`): `model.fluid_domain.absorbing_layer` already stores the layer (Xu & Sagaut 2013), but the solve refuses it as \"not supported yet\". This makes the solve run it on CPU and GPU. The layer part of #1107 moves here; #1107 keeps grid refinement.\n- **FV** (`crates/fv`, `crates/fv-gpu`): there is no absorbing condition today (wall, inflow, outflow, port only). This adds a layer at the open faces, with its method taken from published work on weakly compressible or Navier–Stokes absorbing layers (sponge, PML or characteristic), cited in the module docs.\n- **One model command for both solvers**, with the same parameters (face, width, target reflection, reference state). The engine hookup for FV follows the FV app work in #1376.\n\n## Acceptance\n- Theory: the reflection of a plane acoustic pulse at normal and oblique incidence is within the layer's stated reflection target, for both solvers and both backends. Here the reference is the closed form or the design formula from the cited paper.\n- The cylinder's lift signal no longer shows the 1.32 U/D tone. The St estimator finds shedding without masking the tone.\n- CPU and GPU agree within the stated f32 tolerance. The results are deterministic.\n- Every coefficient comes from the cited paper. Nothing is tuned to fit.\n",
+    "state": "open",
+    "updated_at": "2026-12-06T15:21:36Z",
+    "labels": [
+      "area:cfd",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1419"
+  },
+  {
     "number": 1417,
     "title": "perf(solver): parallelize and cache-tile PSD O(N * M^2) modal superposition",
     "body": "### Current behaviour\n\n`crates/solver/src/psd.rs` runs serial, untiled `m x m` modal superposition loops across nodes (thrashing L3/TLB across `m` separate buffers and doing `O(N*M^2)` `von_mises_bilinear` calls), plus serial shell modal stresses.\n\nMeasured `--release` baseline (`50,000` nodes x `80` modes): `1,763.817 ms` (`disp 326.389 ms`, `stress 1,437.428 ms`).\n\n### What you need and why\n\nLarge modal/PSD models spend excessive wall-clock time in serial untiled `O(N * M^2)` modal superposition and shell modal stress loops.\n\n### Expected behaviour\n\nParallelize, cache-tile, and symmetrize PSD modal superposition and shell modal stresses while preserving identical numerical results. A verified fix is ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
@@ -1209,7 +1222,7 @@
     "title": "lbm: local grid refinement to reach published LES resolution (~80 cells per diameter), and absorbing layers at open faces (#785 step 8)",
     "body": "Part of #785, step 8. Every published LBM-LES success at cylinder Re 3900 that the expert read uses D/Δx ≈ 80 at the wall through nested levels (e.g. Spinelli et al. 2023). FieldCraft's uniform grids at 16–24 cells per diameter measure +12 % (16) and +8 % (24) on the cylinder, and −14 to −18 % on the square at 16 cells.\nImplement:\n- grid refinement (the expert's literature item C4);\n- absorbing layers at open faces, which inlet.rs:26 already cites, for the ρ noise.\n\nUntil then, the manual states the measured error at 16 and 24 cells (#1104).",
     "state": "open",
-    "updated_at": "2026-11-26T13:01:24Z",
+    "updated_at": "2026-12-06T15:21:29Z",
     "labels": [
       "paused",
       "size: L",
