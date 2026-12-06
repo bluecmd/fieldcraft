@@ -18,7 +18,7 @@
     "title": "perf(solver): cache constant linear elastic stiffness CSR in nonlinear static",
     "body": "### Current behaviour\n\nIn small-strain nonlinear static steps (`!finite`), linear elastic elements (`kinematics(e).is_none()`) are re-integrated on every Newton iteration and line-search residual call. Baseline (`1,920` Hex8, 90% linear / 10% J2 plastic, 40 evals): `eval40_ms = 227.955 ms`, `solve_ms = 1,047.098 ms`.\n\n### What you need and why\n\nPre-assemble constant linear elastic stiffness CSR once for small-strain non-path-dependent elements and reuse it across Newton iterations and line-search residual evaluations to eliminate redundant element integration.\n\n### Expected behaviour\n\nCache constant `linear_stiffness: Option<Csr>` once per small-strain nonlinear static solve with exact numerical parity (`eval40_ms` `227.955 ms -> 33.427 ms`). Verified fix ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
     "state": "open",
-    "updated_at": "2026-12-06T13:36:13Z",
+    "updated_at": "2026-12-06T14:08:05Z",
     "labels": [
       "enhancement",
       "area:solver",
