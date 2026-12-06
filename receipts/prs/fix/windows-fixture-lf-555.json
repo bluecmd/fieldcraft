@@ -4,9 +4,10 @@
   "agent": "windows-dxc-agent",
   "branch": "fix/windows-fixture-lf-555",
   "issue": 555,
-  "status": "posted",
+  "status": "blocked",
   "head_sha": "312f26e2c943994408df83108e265179916899ec",
   "pr": "https://github.com/tangency-labs/fieldcraft/pull/714",
   "media": "attached",
-  "updated_at": "2026-10-24T07:46:00.955Z"
+  "updated_at": "2026-12-06T22:00:55.930Z",
+  "error": "gh: Server Error (HTTP 502)\n"
 }
