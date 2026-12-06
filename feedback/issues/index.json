@@ -1,5 +1,33 @@
 [
   {
+    "number": 1411,
+    "title": "perf(solver): parallelize Reduction::reduce and eliminate O(nnz log deg) binary search in Csr::mirror_lower",
+    "body": "### Current behaviour\n\n1. `crates/solver/src/constraints.rs` (`Reduction::reduce`) runs serially on 1 thread even in the Dirichlet-only `!has_dependents` case, allocating `mark`/`acc`, performing `1.0 * v * 1.0`, and sorting already-sorted indices.\n2. `crates/solver/src/sparse.rs` (`Csr::mirror_lower`) performs a `binary_search` per upper-triangle entry (`O(nnz log deg)`).\n\nBaseline (`--release`, `24x24x24` 3D grid, `41,472` mesh DOFs, `3.087M` nnz, 15 iters):\n- `selection_sorted`: `438.68 ms`\n- `selection_permuted`: `661.10 ms`\n- `dependents_permuted`: `1,009.07 ms`\n- `mirror_lower`: `313.12 ms`\n\n### What you need and why\n\nParallelize `Reduction::reduce` across both `!has_dependents` and `has_dependents` paths and eliminate the `O(nnz log deg)` binary search overhead in `Csr::mirror_lower` for large 3D FEA sparse assemblies.\n\n### Expected behaviour\n\nParallel `!has_dependents` selection fast path + parallel blocked Gustavson `has_dependents` in `Reduction::reduce`, and monotonic `O(nnz)` cursor sweep in `Csr::mirror_lower`, preserving bit-identical results across thread counts. A verified fix is ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-12-06T04:29:07Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1411"
+  },
+  {
+    "number": 1409,
+    "title": "perf(solver): eliminate O(S * E) linear scan in EM far-field Huygens surface locate",
+    "body": "### Current behaviour\n\nIn EM far-field radiation postprocessing (`fieldcraft-solver`), Huygens surface `locate` performs an `O(S * E)` linear scan across mesh elements for every surface quadrature point, and `locate`/`evaluate` run sequentially.\n\nBaseline (`--release`, `bench_radiation_locate_and_evaluate_scaling`, 34,992 `Order::Two` tets, 21,600 surface points):\n- `locate`: `545.652 ms`\n- `evaluate`: `13.746 ms`\n\n### What you need and why\n\nEliminate the `O(S * E)` bottleneck in far-field Huygens surface point location and parallel evaluation so dense radiation postprocessing scales to larger EM meshes without multi-hundred-millisecond stalls.\n\n### Expected behaviour\n\nAccelerate Huygens surface `locate` with a spatial grid index and parallelize `locate`/`evaluate` while preserving bit-identical radiation outputs. A verified fix is ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-12-06T04:26:29Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1409"
+  },
+  {
     "number": 1405,
     "title": "mesh: worst-element smoothing of quad shell meshes on the surface (#1353)",
     "body": "Part of #1353 (step 8; study #1383, §6 step 6). Best after #1401 or #1402. Works on any quad output.\n\n### Current behaviour\nShell quads are smoothed by constrained Laplacian moves, kept only when the worst scaled Jacobian around the node doesn't drop (Freitag 1997, #1382). Laplacian moves don't target the worst corner. #1382's own reported limits: a 169° corner at the cup junction, and smallest Scordelis–Lo corners of 40–53°.\n\n### What you need and why\n\"Almost perfect Jacobians\" is decided by the **worst** element: a finite element analysis is limited by it, not by the mean.\n\n### Expected behaviour\n- **Worst-element smoothing.** After the Laplacian pass, each node near a poor element moves to maximise the minimum corner scaled Jacobian of its surrounding elements:\n  - the minimum is measured on the surface (3D corners about the surface normal);\n  - the move is made in the face's chart (curve nodes along their curve);\n  - local max–min optimization as in Freitag and Plassmann 2000, with untangling of any inverted corner.\n- **Every move is checked exactly**, and kept only if it doesn't lower the local minimum.\n- **Bounded:** passes and line-search steps. Stopping early is reported.\n- **Deterministic:** fixed node order; no parallel races.\n\n### Tests\n- A distorted planar patch reaches the known optimum.\n- Never invalid; the minimum is monotone.\n- The cup junction's worst corner improves.\n- Scordelis–Lo smallest corner rises.\n- The #1397 table: the gates and targets on worst corner and scaled Jacobian (study §7).\n\n### References\n- L. A. Freitag, P. Plassmann, *Local optimization-based simplicial mesh untangling and improvement*, IJNME 49(1–2):109–125, 2000.\n- J. M. Escobar, E. Rodríguez, R. Montenegro, G. Montero, J. M. González-Yuste, *Simultaneous untangling and smoothing of tetrahedral meshes*, CMAME 192(25):2775–2787, 2003.\n- E. Ruiz-Gironés, X. Roca, J. Sarrate, R. Montenegro, J. M. Escobar, *Simultaneous untangling and smoothing of quadrilateral and hexahedral meshes using an object-oriented framework*, Adv. Eng. Softw. 80:12–24, 2015.\n",
