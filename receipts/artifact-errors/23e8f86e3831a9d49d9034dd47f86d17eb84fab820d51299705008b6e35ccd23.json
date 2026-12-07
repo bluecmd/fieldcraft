@@ -1,0 +1,5 @@
+{
+  "status": "blocked",
+  "manifest": "manifests/fix/tet-edge-winding-685/d031a93e6fc024e09ee424c7ccf0c15cf2f30ce7/after-mesh.png.json",
+  "error": "Get \"https://api.github.com/repos/bluecmd/fieldcraft/contents/receipts%2Fartifacts%2Ffix%2Ftet-edge-winding-685%2Fd031a93e6fc024e09ee424c7ccf0c15cf2f30ce7%2Fafter-mesh.png.json?ref=pr-queue\": dial tcp 4.225.11.201:443: connect: connection refused\n"
+}
