@@ -5,6 +5,7 @@
   "branch": "cfd/cpu-checkpoint-653",
   "issue": 653,
   "status": "suspended",
-  "updated_at": "2026-11-11T12:45:29.349Z",
-  "error": "GitHub assignment changed. Stop and coordinate; explicitly update the claim request only after reconciliation."
+  "updated_at": "2026-12-07T04:30:31.013Z",
+  "error": "gh: Server Error (HTTP 502)\n",
+  "rejected_request_blob": "11cb2a59a727e02878d09f21b24c5cb4baafeff0"
 }
