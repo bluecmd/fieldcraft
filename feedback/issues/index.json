@@ -779,15 +779,18 @@
     "title": "Hex: automatic 3D decomposition of a body into sweepable and mappable regions",
     "body": "Part of the M5 epic (structured hex).\n\n### Today\nThe structured hex meshers (extrude, sweep, revolve, mapped, `mesh.hex.blocks` on parts the user has split) fit 16 of the 21 corpus parts. The five that need a split first are refused with \"no structured hex method fits this body\" (docs/meshing/corpus.md):\n\n| Part | Why the meshers refuse it today |\n|---|---|\n| `filleted-bracket` | a cylindrical face is not parallel to the extrusion; only part of the ring reaches the sweep target |\n| `rounded-box` | 12 faces are not on the sweep path (rounded edges and corners) |\n| `sphere-on-plate` | a face is curved across the direction; a linking face has no top side |\n| `cross-cylinders` | two crossing cylinders: the sweep's linking faces don't form one chain |\n| `analytic-sphere` | one face and one edge, so not a logical cube |\n\n`hex::decompose` already splits swept cross-sections in 2D (medial-axis subdivision, Tam & Armstrong 1991; O-grids). What's missing is the 3D step: cut a body into sweepable or mappable regions automatically, with every cut kept inside the mesher.\n\n### Wanted\nAutomatic 3D decomposition before the structured meshers, from published methods, e.g.:\n- Cutting at concave edges and loops (Lu, Gadh & Tautges, *Feature based hex meshing methodology: feature recognition and volume decomposition*, CAD 33(3):221–232, 2001).\n- Medial-object decomposition (Price & Armstrong, *Hexahedral mesh generation by medial surface subdivision: Part II*, IJNME 40:111–136, 1997).\n- Sweepable-region detection (White, Saigal & Owen, *Automated decomposition of multi-sweep volumes for hexahedral meshing*, 2004).\n\nThe cuts are made as SolidCraft-guarded geometry operations or as mesh-level imprints, scored by block quality the way `hex::decompose` scores its 2D cuts, and kept only when the result is no worse than the free mesh.\n\nRelated: #402 plans the blocks from a SolidCraft design's feature history. This issue is the geometric route for bodies with no history (STEP, IGES) and for histories #402 can't plan.\n\n### Acceptance\n- Each of the five parts meshes all-hex through `mesh.hex.generate`, or the issue states why one can't, with its reason.\n- The corpus hex column is re-blessed with min scaled Jacobian ≥ 0.2 on each.\n- Determinism: the same part gives the same cuts and mesh on every platform.\n\nSplit this into one PR per part family (fillets and rounds, crossing and boolean bodies). The sphere is its own issue.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
     "state": "open",
-    "updated_at": "2026-12-01T22:30:07Z",
+    "updated_at": "2026-12-08T08:01:18Z",
     "labels": [
       "enhancement",
       "help wanted",
+      "claimed",
       "size: L",
       "area:mesh",
       "needs-triage"
     ],
-    "assignees": [],
+    "assignees": [
+      "JSwetz"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1265"
   },
   {
