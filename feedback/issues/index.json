@@ -10,18 +10,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1446"
   },
   {
-    "number": 1445,
-    "title": "regression: Fieldcraft compilation error under Windows with wgpu-hal",
-    "body": "### Observed failure\n\nWith latest develop branch I cannot compile FieldCraft again. It is the same as #1375 which was already fixed. Therefore the fix is exactly as in #1388: commit c8e52713\n\nerror[E0308]: mismatched types\n    --> C:\\Users\\Usti\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\wgpu-hal-30.0.2\\src\\dx12\\suballocation.rs:83:71\n     |\n  83 |             device: gpu_allocator::d3d12::ID3D12DeviceVersion::Device(raw.clone()),\n     |                     ------------------------------------------------- ^^^^^^^^^^^ expected `ID3D12Device`, found a different `ID3D12Device`\n     |                     |\n     |                     arguments to this enum variant are incorrect\n     |\nnote: there are multiple different versions of crate `windows` in the dependency graph\n    --> C:\\Users\\Usti\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\windows-core-0.61.2\\src\\imp\\mod.rs:62:9\n     ...\n\n### Reproduction\n\nexecute under Windows this command:\n\ncargo build --release -p fieldcraft -p fieldcraft-cli\n\n### Version and platform\n\n0.10.0, Windows 11",
-    "state": "open",
-    "updated_at": "2026-12-07T19:19:51Z",
-    "labels": [
-      "bug"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1445"
-  },
-  {
     "number": 1439,
     "title": "unnecessary mut in crates\\ui-egui\\src\\files.rs",
     "body": "### Observed failure\n\nWith latest develop branch I get this compiler warning:\n\nCompiling fieldcraft-ui-egui v0.9.1 (D:\\SolidCraftGit\\fieldcraft\\crates\\ui-egui)\nwarning: variable does not need to be mutable\n   --> crates\\ui-egui\\src\\files.rs:188:9\n    |\n188 |     let mut out = vec![deck()];\n    |         ----^^^\n    |         |\n    |         help: remove this `mut`\n    |\n    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `fieldcraft-ui-egui` (lib) generated 1 warning (run `cargo fix --lib -p fieldcraft-ui-egui` to apply 1 suggestion)\n\n### Reproduction\n\n- run\ncargo build --release -p fieldcraft -p fieldcraft-cli\n\nunder Windows 11 with Rust 1.99.1\n\n### Version and platform\n\n0.9.1, Windows 11",
