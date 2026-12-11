@@ -153,20 +153,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1419"
   },
   {
-    "number": 1417,
-    "title": "perf(solver): parallelize and cache-tile PSD O(N * M^2) modal superposition",
-    "body": "### Current behaviour\n\n`crates/solver/src/psd.rs` runs serial, untiled `m x m` modal superposition loops across nodes (thrashing L3/TLB across `m` separate buffers and doing `O(N*M^2)` `von_mises_bilinear` calls), plus serial shell modal stresses.\n\nMeasured `--release` baseline (`50,000` nodes x `80` modes): `1,763.817 ms` (`disp 326.389 ms`, `stress 1,437.428 ms`).\n\n### What you need and why\n\nLarge modal/PSD models spend excessive wall-clock time in serial untiled `O(N * M^2)` modal superposition and shell modal stress loops.\n\n### Expected behaviour\n\nParallelize, cache-tile, and symmetrize PSD modal superposition and shell modal stresses while preserving identical numerical results. A verified fix is ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
-    "state": "open",
-    "updated_at": "2026-12-06T04:53:26Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1417"
-  },
-  {
     "number": 1413,
     "title": "perf(solver): cache constant linear elastic stiffness CSR in nonlinear static",
     "body": "### Current behaviour\n\nIn small-strain nonlinear static steps (`!finite`), linear elastic elements (`kinematics(e).is_none()`) are re-integrated on every Newton iteration and line-search residual call. Baseline (`1,920` Hex8, 90% linear / 10% J2 plastic, 40 evals): `eval40_ms = 227.955 ms`, `solve_ms = 1,047.098 ms`.\n\n### What you need and why\n\nPre-assemble constant linear elastic stiffness CSR once for small-strain non-path-dependent elements and reuse it across Newton iterations and line-search residual evaluations to eliminate redundant element integration.\n\n### Expected behaviour\n\nCache constant `linear_stiffness: Option<Csr>` once per small-strain nonlinear static solve with exact numerical parity (`eval40_ms` `227.955 ms -> 33.427 ms`). Verified fix ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
@@ -179,20 +165,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1413"
-  },
-  {
-    "number": 1411,
-    "title": "perf(solver): parallelize Reduction::reduce and eliminate O(nnz log deg) binary search in Csr::mirror_lower",
-    "body": "### Current behaviour\n\n1. `crates/solver/src/constraints.rs` (`Reduction::reduce`) runs serially on 1 thread even in the Dirichlet-only `!has_dependents` case, allocating `mark`/`acc`, performing `1.0 * v * 1.0`, and sorting already-sorted indices.\n2. `crates/solver/src/sparse.rs` (`Csr::mirror_lower`) performs a `binary_search` per upper-triangle entry (`O(nnz log deg)`).\n\nBaseline (`--release`, `24x24x24` 3D grid, `41,472` mesh DOFs, `3.087M` nnz, 15 iters):\n- `selection_sorted`: `438.68 ms`\n- `selection_permuted`: `661.10 ms`\n- `dependents_permuted`: `1,009.07 ms`\n- `mirror_lower`: `313.12 ms`\n\n### What you need and why\n\nParallelize `Reduction::reduce` across both `!has_dependents` and `has_dependents` paths and eliminate the `O(nnz log deg)` binary search overhead in `Csr::mirror_lower` for large 3D FEA sparse assemblies.\n\n### Expected behaviour\n\nParallel `!has_dependents` selection fast path + parallel blocked Gustavson `has_dependents` in `Reduction::reduce`, and monotonic `O(nnz)` cursor sweep in `Csr::mirror_lower`, preserving bit-identical results across thread counts. A verified fix is ready.\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
-    "state": "open",
-    "updated_at": "2026-12-06T04:29:07Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1411"
   },
   {
     "number": 1409,
@@ -563,20 +535,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1339"
   },
   {
-    "number": 1334,
-    "title": "mesh: the planar mesher leaves the super-triangle's corner nodes in its mesh",
-    "body": "The planar mesher (`crates/mesh/src/planar.rs`) leaves the three corners of the triangulator's super-triangle in the mesh's node list. They belong to no element, so they reach the model through `mesh.planar` as orphan nodes.\n\nAnything that assembles over every node then sees zero rows. PR #1327 (`model.section.compute`) works around this with a `used()` filter at `crates/solver/src/section.rs:254-277`. Without that filter, holding node 0 against a singular stiffness fails.\n\nExpected: the mesher drops the super-triangle's vertices and renumbers before it returns, so every node it returns belongs to an element. That needs a test asserting it, plus the hostile-input test unchanged.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-05T08:35:09Z",
-    "labels": [
-      "bug",
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1334"
-  },
-  {
     "number": 1333,
     "title": "fv: a faces-primary scheme for the wall zone (Perot 2000), studied before S2 (#1325)",
     "body": "Part of M26 and the zonal hybrid (#1325). It comes before S2, the lattice coupling. The owner decided this on 2026-12-03.\n\n**Why.** The S1 finite-volume solver keeps two velocity representations: the cell momentum, driven by a Green–Gauss pressure gradient, and the face mass flux, driven by the compact face gradient. On that collocated pair no construction meets all of the following together (von Neumann analysis of the scheme as coded, matched to measured growth within 0.3 %):\n- a kinetic-energy drift that vanishes with Δt;\n- the signed acoustic bar: inviscid loss < 0.1 % per wavelength at 10 points per wavelength, CFL 1/√3;\n- stability at acoustic CFL 14–25.\n\nCarried from step to step, the face fluxes are lossless for sound but drained 3.5 % of the kinetic energy in two time units at every step size (inviscid Taylor–Green, 16 cells per period). Rebuilt each step, as S1 ships, they carry a sixth-difference density diffusion: 0.97 % per wavelength at 10 PPW by the symbol, 1.56 % measured, 0.10 % at 16 PPW. S1 reports acoustic item 3 as a miss, with the bar unchanged.\n\n**The candidate.** Faces primary: the face normal velocities (fluxes) are the unknowns and are carried, and the cell velocities are reconstructed from them. B. Perot, *Conservation properties of unstructured staggered mesh schemes*, J. Comput. Phys. 159(1):58–89, 2000, doi 10.1006/jcph.2000.6424 (resolved at Crossref); in three dimensions, X. Zhang, D. Schmidt, B. Perot, J. Comput. Phys. 175:764–791, 2002, doi 10.1006/jcph.2001.6973. The symbol gives zero loss (to 1e-15) and no drift by construction.\n\n**What the study must settle before any brief:**\n- The symbol shows growth of +1.6e-3 to 6.4e-3 per step at one-direction Nyquist modes with viscosity (cavity-like numbers, with either time scheme).\n- The reconstruction is first order on irregular cells (wedges, skewed hexahedra): the order it reaches on the zone's meshes, and a second-order reconstruction if one exists.\n- What it rewrites: state, boundary conditions, receiver ports, the wall force and the kinetic-energy convection form.\n- Its interaction with the trapezoidal convective corrector (a2 Q1) and with the implicit wall-normal viscous term due before S3.\n- The checks it must pass: the S1 suite (`crates/fv/tests/`) unchanged, and acoustic item 3 met.\n\nBoard notes: the expert's analysis (`x1-expert.md`, with its von Neumann script) on the #1325 swarm board.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
@@ -715,20 +673,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1303"
   },
   {
-    "number": 1302,
-    "title": "Nonlinear GPS: the pressure and contact refusal fires for any GPS section in the model, and the results check skips frame reference-point lengths",
-    "body": "Follow-ups from the review of #1299 (#1278 part 1).\n\n1. crates/solver/src/nonlinear.rs:1181-1191: with nonlinear geometry on, follower pressure and contact are refused whenever the model has any generalized-plane-strain section, and contact is read from model.contacts() rather than the step's contacts. check.rs:1035 allows plane strain and GPS sections in one model, so a plane-strain region carrying pressure, beside a GPS region carrying none, is refused with a false message saying the pressure is on GPS sections. Refuse only when a loaded edge or contact surface belongs to a GPS element, and test both cases.\n2. crates/io/src/results.rs check(): compare each frame's reference_points length with StaticResult::reference_points, as the module doc promises, so a mismatched file is refused rather than read.\n3. Wording nits in tests/oracle/nl-generalized-plane-strain-{uniaxial,bending}/README.md: section size, the moment's reference point, the reference vs current area, and drop the numbers the code does not hold.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
-    "state": "open",
-    "updated_at": "2026-12-05T08:36:03Z",
-    "labels": [
-      "bug",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1302"
-  },
-  {
     "number": 1290,
     "title": "lbm: the musker wall model's transfer disagrees with its own law (C_f error grows on finer grids with ν_t fixed)",
     "body": "The `musker` wall model's momentum transfer disagrees with its own law.\n\n**Found by** a closed-form channel probe (board `lbm-xlb/notes/wall-closed-form.md`). The probe is a steady, body-force-driven channel with ν_t held at a prescribed mixing length, so the exact U(y) follows by quadrature. With ν_t fixed:\n- the on-node walls (`spalding_bounce`, `spalding_bounce_matched`, `spalart_allmaras_bounce`) reproduce \"law at the sample node plus the trapezoid of the exact shear above it\" to 1e-9 u_τ, so their errors are only the law's own offset at the sample height;\n- `musker` alone has an error of the opposite sign to its law offset, and the error grows on finer grids.\n\n| Re_τ | cells per δ | C_f error | U_b error | law offset at sample |\n|---|---|---|---|---|\n| 1000 | 16 / 24 / 32 | −10.5 / −19.4 / −22.9 % | +5.7 / +11.4 / +13.9 % | −16.3 / −17.4 / −17.8 % |\n| 2000 | 16 / 24 / 32 | +2.4 / −6.6 / −12.7 % | −1.2 / +3.4 / +7.0 % | −15.2 / −16.3 / −17.1 % |\n\nThis is the same sign and growth as the LES matched-wall C_f trend in docs/verification.md.\n\n**Hook used:** `Flow::set_eddy_viscosity` (doc-hidden). The probe test (`crates/lbm/tests/prescribed_channel.rs`) is being kept by the GB10 drag-probe work.\n\n**To do:** find where the Malaspinas & Sagaut wall model's imposed stress or the velocity it reconstructs leaves the Musker profile, and fix it against the law's own closed form. The test should require the wall to reproduce its law plus the exact shear transfer, as the on-node walls do.\n",
@@ -846,24 +790,6 @@
       "jb510"
     ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1268"
-  },
-  {
-    "number": 1267,
-    "title": "Quad: all-quad meshing of curved B-rep faces",
-    "body": "Part of the M5 epic (structured hex).\n\n### Today\n`fieldcraft-mesh::quad` meshes **planar** faces only: mapped TFI and free all-quad on prescribed boundary nodes (`crates/mesh/src/quad/mod.rs`). A sweep, extrusion or `mesh.extrude_to` whose source face is curved can't be meshed here (`crates/engine/src/cmd/extrude.rs`: \"one planar face meshed here\"), and shell meshing of curved faces has nothing to use.\n\n### Wanted\nAll-quad meshing of curved B-rep faces, on prescribed boundary nodes, with the nodes on the surface:\n1. **Mapped**: TFI in the face's parameter space, or on a flattening, with nodes projected to the surface.\n2. **Free**: the existing tri-to-quad pipeline (CDT, Lee & Lo recombination, Catmull–Clark split) run in a parameterisation with low distortion, then projected and smoothed on the surface. Flattening by least-squares conformal maps (Lévy, Petitjean, Ray & Maillot, *Least squares conformal maps for automatic texture atlas generation*, SIGGRAPH 2002), or meshing in (u, v) with a metric for faces whose parameterisation is good.\n3. **Validity**: each quad checked against the surface normal, with exact predicates where an orientation decision is made.\n\n### Acceptance\n- Quad meshes of a cylinder face, a sphere patch, a torus patch and a fillet face, all valid, with boundary nodes kept exactly and nodes on the surface to the chordal tolerance.\n- A sweep with a curved source face meshes, e.g. a curved-flange part added to the corpus as a SolidCraft recipe.\n- Deterministic.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-03T11:31:03Z",
-    "labels": [
-      "enhancement",
-      "help wanted",
-      "size: L",
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [
-      "Wookie1974"
-    ],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1267"
   },
   {
     "number": 1265,
