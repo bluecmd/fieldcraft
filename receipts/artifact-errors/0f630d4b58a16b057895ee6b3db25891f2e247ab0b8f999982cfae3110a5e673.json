@@ -1,0 +1,5 @@
+{
+  "status": "blocked",
+  "manifest": "manifests/diagnostics/solver-errors-654/e7b00e713b42c93b574bf279b78d46356975baac/solver-record-path.png.json",
+  "error": "Get \"https://api.github.com/repos/bluecmd/fieldcraft/contents/receipts%2Fartifacts%2Fdiagnostics%2Fsolver-errors-654%2Fe7b00e713b42c93b574bf279b78d46356975baac%2Fsolver-record-path.png.json?ref=pr-queue\": dial tcp 4.225.11.201:443: i/o timeout\n"
+}
