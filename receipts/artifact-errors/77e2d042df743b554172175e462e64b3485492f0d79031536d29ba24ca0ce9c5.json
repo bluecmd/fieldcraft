@@ -1,0 +1,5 @@
+{
+  "status": "blocked",
+  "manifest": "manifests/mcp/skill-prompts-480/c515f79ec5856e898154be9e238a139851d8a559/wire-qa.json.json",
+  "error": "Get \"https://api.github.com/repos/bluecmd/fieldcraft/git/blobs/a8a00596808ecba7b317a128fe50674666790638\": dial tcp 4.225.11.201:443: i/o timeout\n"
+}
