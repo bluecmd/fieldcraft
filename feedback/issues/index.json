@@ -1826,7 +1826,7 @@
     "title": "Any plan to support Arm64 in the near future?",
     "body": "### Current behaviour\n\nThis is a wonderful app for finite element analysis.\n\nIs there any plan to support Arm64 in the near future like solidcraft?\n\n### What you need and why\n\nArm64 version for Linux and windows\n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
     "state": "open",
-    "updated_at": "2026-11-24T15:27:58Z",
+    "updated_at": "2026-12-13T09:18:03Z",
     "labels": [
       "enhancement",
       "needs-triage"
