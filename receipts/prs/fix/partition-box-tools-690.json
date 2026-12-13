@@ -8,6 +8,6 @@
   "head_sha": "d79cabfc206be1619af79d56044945def5d49302",
   "pr": "https://github.com/tangency-labs/fieldcraft/pull/719",
   "media": "attached",
-  "updated_at": "2026-12-13T08:01:48.292Z",
-  "error": "spawnSync /home/bluecmd/.local/bin/gh ETIMEDOUT"
+  "updated_at": "2026-12-13T08:15:48.606Z",
+  "error": "Wait for a matching granted issue claim before requesting publication."
 }
