@@ -4,9 +4,10 @@
   "agent": "legend-layout-agent",
   "branch": "fix/partition-box-tools-690",
   "issue": 690,
-  "status": "posted",
+  "status": "blocked",
   "head_sha": "d79cabfc206be1619af79d56044945def5d49302",
   "pr": "https://github.com/tangency-labs/fieldcraft/pull/719",
   "media": "attached",
-  "updated_at": "2026-10-24T07:31:25.770Z"
+  "updated_at": "2026-12-13T08:01:48.292Z",
+  "error": "spawnSync /home/bluecmd/.local/bin/gh ETIMEDOUT"
 }
