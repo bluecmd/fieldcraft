@@ -1,5 +1,17 @@
 [
   {
+    "number": 1499,
+    "title": "macOS: open a model double-clicked in Finder (open-documents event)",
+    "body": "FieldCraft opens a model only from its command-line arguments. On macOS, Finder sends the file through the open-documents Apple Event (`application:openURLs:`), which winit does not forward, so the app starts with an empty model.\n\nBecause of this, #1429 registers the `.fc` and `.fieldcraft` types (`UTExportedTypeDeclarations`) but leaves `CFBundleDocumentTypes` out of `packaging/macos/Info.plist.in`: claiming the documents without opening them would launch an empty model.\n\nTo do:\n- receive the open-documents event in the app (macOS only, no `unsafe` outside the documented exception), and open the file as `file.open` does, asking first when the current model has unsaved changes;\n- then add `CFBundleDocumentTypes` (Owner for `.fc`, Editor for `.fieldcraft`);\n- a test that the handler opens the path it is given.\n\nLinux already works: the desktop entry passes the file as an argument (`Exec=fieldcraft %F`).",
+    "state": "open",
+    "updated_at": "2026-12-14T12:41:21Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1499"
+  },
+  {
     "number": 1498,
     "title": "mesh: field method leaves 11 side-by-side triangles round a hole",
     "body": "## Problem\nAfter #1486 (PR #1492), the field method on a plate with a hole still leaves **11 triangles that share an edge with another triangle**. #1486 asks for no two leftover triangles side by side.\n\n## How to see it\nTest `shell::tests::a_plate_with_a_hole_has_triangles_only_round_the_hole` in `crates/mesh/src/shell/tests.rs`:\n- Setup: a plate of half-width 20, hole radius 16/π (circumference 32 sizes), 64 rays × 8 rings, size h = 1, field method.\n- `triangles_side_by_side(&m)` returns **11**, where #1486 wants 0. PR #1492 removed that assertion; this issue tracks putting it back.\n\nThe report from CI (run 49205327047):\n```\nlattice_points: 1389, steiner_points: 10, merged_points: 0, dropped_points: 0, filled_points: 3,\nrepaired: 4, flips: 0,\nleftover: { singular: 42, steiner: 0, merged: 0, adjacent: 0, other: 0 },\nfaces: 1, fallback_faces: 0, singular_triangles: 4\n```\n\n## What is known\n- Every one of the 42 triangles left is within 1.5 h of an orientation or position-field singularity, so they classify as `singular`. The classification counts each triangle once, under its first cause, so the side-by-side ones show as `singular`, not `adjacent`.\n- The repair (`shell::repair`) paired 4 pairs by augmenting paths but kept **no diagonal flips**. Near the singularities, the quadrilateral a pair (or a flipped pair) would make is either below the 0.5 quality floor or worse than the mesh's worst greedy quad, which the repair may not lower.\n- The bracket at 2.5 mm meets the target (22 triangles, none side by side), so this shows up only where singularities cluster closely, as round the hole.\n\n## Possible directions (not tried)\n- Let a flipped pair be paired when its quad is no worse than the two triangles it replaces, instead of no worse than the mesh's worst quad.\n- Optimal matching (#1408) or the irregular-vertex cleanup (#1404).\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
