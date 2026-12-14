@@ -5,6 +5,6 @@
   "branch": "gpu/population-buffers-699",
   "request_blob": "b70b7f27ea4c6d4138760285829879dd6afab4a7",
   "status": "blocked",
-  "error": "gh: No server is currently available to service your request. Sorry about that. Please try resubmitting your request and contact us if the problem persists. (HTTP 503)\n",
-  "updated_at": "2026-12-14T15:01:06.065Z"
+  "error": "Issue belongs to another GitHub assignee.",
+  "updated_at": "2026-12-14T15:16:00.488Z"
 }
