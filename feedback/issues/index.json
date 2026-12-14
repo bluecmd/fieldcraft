@@ -1,5 +1,19 @@
 [
   {
+    "number": 1502,
+    "title": "Plot for FOS",
+    "body": "### Current behaviour\n\nwe don't have plot for factor of safety. \n\n### What you need and why\n\nWe need factor of safety, cause otherwise we need to calculate it from stress. Every modern FEA software has it. \n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-12-14T15:37:06Z",
+    "labels": [
+      "enhancement",
+      "area:ui",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1502"
+  },
+  {
     "number": 1501,
     "title": "mesh: the size-5 crank-arm extrusion folds a cross-section triangle on a held edge",
     "body": "The whole crank-arm sample, extruded at size 5 (`mesh.hex.generate {\"body\":\"CrankArm\",\"size\":5,\"method\":\"extrude\"}` after deleting the `Half` partition), is refused: \"cross-section region 3: a triangular shell element turned over against its face at (−2.24, −54.99, 0)\". Sizes 2 and 3 mesh (min scaled Jacobian 0.54 and 0.51).\n\nCause found so far: in region 3 a free node (4594 at (6.957, −52.018)) sits within rounding of the held edge 46–47 at exactly ⅓ of its length. The exact orientation test sees it as off the line, so its triangle is a legal but flat sliver. A later split of the edge 47–4594 puts the midpoint exactly on the held edge (orient2d = 0), which makes a zero-area triangle.\n\nTo do:\n- find what places a free node at an exact fraction of a held edge (suspect: a grid cut line divided at j/count along a held edge) and stop it there;\n- refuse a remesh split when either new triangle is flat (exact orient2d ≤ 0);\n- re-enable the ignored size-5 case of the crank pocket-floor test.\n",
