@@ -1,5 +1,45 @@
 [
   {
+    "number": 1511,
+    "title": "Small-strain viscoelasticity (Prony series) in harmonic steps: storage and loss moduli (M17)",
+    "body": "ROADMAP M17 lists \"storage and loss moduli for harmonic steps\". Today a harmonic step only has Rayleigh and structural damping, with no frequency-dependent material. I would like to contribute this.\n\n**Proposal**\n- Isotropic elastic materials take the `viscoelastic` block proposed in #1032: `{\"terms\": [{\"g\": 0.3, \"tau\": 0.001}]}`. The elastic constants are the instantaneous response and the bulk response stays elastic.\n- G′(ω)/G₀ = g∞ + Σ gᵢω²τᵢ²/(1+ω²τᵢ²) and G″(ω)/G₀ = Σ gᵢωτᵢ/(1+ω²τᵢ²), with g∞ = 1 − Σ gᵢ (Christensen, *Theory of Viscoelasticity*, 1982).\n- The complex stiffness is evaluated at each frequency of the sweep.\n\n**Verification, against closed forms**\n- Amplitude and phase of a block in uniform shear, compared with 1/G*(ω).\n- Low- and high-frequency limits.\n- For one term, the peak of tan δ at ωτ = √g∞.\n\n**Out of scope:** finite strain and explicit dynamics (#1032, @Tyler-Chiriboga), transient steps, bulk relaxation, WLF/Arrhenius.\n\n**Questions**\n1. Is this slice welcome now, and may I take it?\n2. @Tyler-Chiriboga, are you happy to share the same material block? Whichever PR lands first would add it.\n3. Should steps that don't support the block refuse the material, or use the elastic constants with a warning?\n",
+    "state": "open",
+    "updated_at": "2026-12-15T12:24:48Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1511"
+  },
+  {
+    "number": 1510,
+    "title": "The octree mesher no longer meshes the ramp on a plate",
+    "body": "Since the design-system merge (#1465) `octree::tests::a_ramp_on_a_plate_meshes` (crates/mesh/src/octree/tests.rs:500) panics on its assertion with an OctreeReport (attempts 2, 4275 grid cells, core_elements 458, layer_elements 1534).\n\nThe test is renamed `known_failure_*` and skipped by the heavy and release runs until this is fixed.",
+    "state": "open",
+    "updated_at": "2026-12-15T12:18:24Z",
+    "labels": [
+      "bug",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1510"
+  },
+  {
+    "number": 1509,
+    "title": "The quad shell mesher turns a quadrilateral over (crank hex20 cross-section, shell-perforated-plate)",
+    "body": "Since the design-system merge (#1465) the quad shell mesher fails with \"a quadrilateral shell element turned over against its face\".\n\n- Test: `sample::tests::hex20_extrudes_the_crank_with_tangent_root_arcs` (crates/engine/src/sample.rs). Error: \"Extrude: meshing failed: cross-section region 4: meshing failed: a quadrilateral shell element turned over against its face at (10.4222, -48.3427, 0)\".\n- Corpus part `shell-perforated-plate` fails the same way.\n\nThe test is renamed `known_failure_*` and skipped by the heavy and release runs until this is fixed.",
+    "state": "open",
+    "updated_at": "2026-12-15T12:18:23Z",
+    "labels": [
+      "bug",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1509"
+  },
+  {
     "number": 1504,
     "title": "Meshing: coarse round hole lost its O-grid; a merged face keeps its seam in the hex mesh",
     "body": "Two meshing regressions from the section meshing in #1465, frozen as known failures so the design system could merge for 0.11. Both meshes are still valid; both are worse than before.\n\n**1. A coarse round hole is no longer an O-grid** (`fieldcraft-mesh`, `shell::tests::a_coarse_round_hole_is_still_an_o_grid`, now ignored)\n\n`plane_quads(&plate_with_round_hole(), 1.2)` reports `o_grids: 0` (free mesh: 25 free elements, 22 recombined, no triangles). The same plate at the finer size still gets its O-grid (`a_plate_with_a_round_hole_is_an_o_grid` passes). Tried and reverted: ending each O-grid cut on the hole's curve instead of its chord left the report unchanged.\n\n**2. A merged face still shows its old seam in the hex mesh** (`fieldcraft-engine`, `cmd::virtual_faces::tests::the_hex_mesher_meshes_a_merged_face_as_one`, now ignored)\n\nAfter merging the two half-holes into `merge:Hole`, the swept hex mesh puts 10 nodes on the old seams and none on the lines a quarter turn round, so the merge leaves a trace. The merged rim's polyline still holds the old seam vertex on the top and bottom arcs (7.845 mm against 7.843 mm), and the graded divisions land there. Tried and reverted: measuring the grading distance to curve segments instead of polyline points moved the mesh but left 10 seam nodes. With grading off, the test passes only if one other section or shell rule is also off.\n\nThe strong-relaxation fingerprint (`cmd::relax::tests::mesh_and_strong_relaxation_are_the_same_bits_everywhere`) was retaken for the new plate mesh (1 and 4 threads still agree); fixing (2) will move it again.\n\nFix both in 0.12, and take the `#[ignore]` off with the fix.\n",
