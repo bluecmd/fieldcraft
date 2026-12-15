@@ -1,5 +1,31 @@
 [
   {
+    "number": 1513,
+    "title": "xtask: the known-failure tier trusts the test name alone",
+    "body": "See PR #1508 review: the known_failure_* tier is chosen by name only; no reason/issue check, and no run reports known failures that start passing.",
+    "state": "open",
+    "updated_at": "2026-12-15T12:55:27Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1513"
+  },
+  {
+    "number": 1512,
+    "title": "mesh: corpus regressions after the design-system merge (hex no longer offered on two parts, worse hex and tet worst elements)",
+    "body": "Re-blessing the meshing corpus on Linux after the design-system merge (#1465) recorded these moves. The values are effective Linux results, outside each value's band, from the fixtures at develop to PR #1508's. They were blessed so that 0.11 ships with them as known issues (owner decision). Every one that got worse is a regression until shown otherwise (docs/meshing/corpus.md, \"Blessing\").\n\nBetter:\n- cross-cylinders: the octree now meshes it (28608 hexes, mean scaled Jacobian 0.924); it failed\n  before.\n- shell-scordelis-lo-roof, shell-thin-wall-enclosure: quad4 shells are mapped grids (min scaled\n  Jacobian 0.69 -> 1.0, 0.75 -> 1.0).\n- i-beam: hex min scaled Jacobian 0.707 -> 1.0.\n- Tet quality rises on most parts (minimum dihedral angle and radius ratio).\n- filleted-bracket and perforated-plate: octree min scaled Jacobian rises.\n\nWorse, all recorded in #1512:\n- perforated-plate: the hex stage was `ok: extrude` and is now `no: not supported yet`.\n- spline-vase: the hex stage was `ok: sweep` (4554 hexes) and is now `no: not supported yet`.\n- Hex min scaled Jacobian (hex8 / hex20):\n  - analytic-pipe 0.998 -> 0.576 / 0.650;\n  - analytic-cylinder 0.866 -> 0.707 (the disk is now a butterfly);\n  - analytic-torus 0.865 -> 0.705 / 0.678;\n  - thin-wall-enclosure 0.707 -> 0.638 / 0.420;\n  - pinhole-block 0.413 / 0.534 -> 0.356 / 0.431;\n  - bent-tube 0.913 / 0.969 -> 0.820 / 0.864;\n  - bolted-assembly 0.5175 -> 0.5137;\n  - shallow-groove (hex20) 0.986 -> 0.979.\n- Octree:\n  - sphere-on-plate: volume 69922 -> 73067 mm3 against 69351 enclosed (+0.8 % -> +5.4 %),\n    43501 -> 3570 hexes, mean scaled Jacobian 0.941 -> 0.841, min 0.319 -> 0.300;\n  - filleted-bracket-blocks: mean 0.908 -> 0.807, min 0.112 -> 0.103;\n  - analytic-pipe: min 0.527 -> 0.441;\n  - cooling-enclosure: mean 0.993 -> 0.968, min 0.321 -> 0.300;\n  - perforated-plate: mean 0.955 -> 0.929;\n  - bolted-assembly: mean 0.959 -> 0.942;\n  - analytic-plate-hole: mean 0.989 -> 0.974;\n  - loft-transition: min 0.293 -> 0.289.\n- sharp-wedge tets: slivers 857 -> 2307, minimum dihedral angle 2.86 -> 1.43 degrees.\n- Small tet moves:\n  - filleted-bracket: max dihedral angle 140.0 -> 140.9;\n  - analytic-cylinder and stepped-block: min radius ratio down in the third or fourth figure.\n- Quad shells:\n  - shell-cup: min scaled Jacobian 0.625 -> 0.605, max warp 11.2 -> 13.5 degrees,\n    angles 38.7-140.2 -> 37.3-142.2;\n  - shell-pressure-vessel: min scaled Jacobian 0.556 -> 0.537, efficiency 0.866 -> 0.835,\n    tri3 efficiency 0.906 -> 0.879.\n  The mean quality of both rises.\n\nthin-wall-enclosure's octree stage is unchanged (`no: limit reached`). The bless ran on Linux\nonly: the macOS entries of these fixtures are dropped and are stale until the parts are blessed\non macOS (docs/meshing/corpus.md asks macOS first).\n\n\nRelated: #1501, #1504, #1509, #1510.\n",
+    "state": "open",
+    "updated_at": "2026-12-15T12:54:56Z",
+    "labels": [
+      "bug",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1512"
+  },
+  {
     "number": 1511,
     "title": "Small-strain viscoelasticity (Prony series) in harmonic steps: storage and loss moduli (M17)",
     "body": "ROADMAP M17 lists \"storage and loss moduli for harmonic steps\". Today a harmonic step only has Rayleigh and structural damping, with no frequency-dependent material. I would like to contribute this.\n\n**Proposal**\n- Isotropic elastic materials take the `viscoelastic` block proposed in #1032: `{\"terms\": [{\"g\": 0.3, \"tau\": 0.001}]}`. The elastic constants are the instantaneous response and the bulk response stays elastic.\n- G′(ω)/G₀ = g∞ + Σ gᵢω²τᵢ²/(1+ω²τᵢ²) and G″(ω)/G₀ = Σ gᵢωτᵢ/(1+ω²τᵢ²), with g∞ = 1 − Σ gᵢ (Christensen, *Theory of Viscoelasticity*, 1982).\n- The complex stiffness is evaluated at each frequency of the sweep.\n\n**Verification, against closed forms**\n- Amplitude and phase of a block in uniform shear, compared with 1/G*(ω).\n- Low- and high-frequency limits.\n- For one term, the peak of tan δ at ωτ = √g∞.\n\n**Out of scope:** finite strain and explicit dynamics (#1032, @Tyler-Chiriboga), transient steps, bulk relaxation, WLF/Arrhenius.\n\n**Questions**\n1. Is this slice welcome now, and may I take it?\n2. @Tyler-Chiriboga, are you happy to share the same material block? Whichever PR lands first would add it.\n3. Should steps that don't support the block refuse the material, or use the elastic constants with a warning?\n",
@@ -28,9 +54,9 @@
   {
     "number": 1509,
     "title": "The quad shell mesher turns a quadrilateral over (crank hex20 cross-section, shell-perforated-plate)",
-    "body": "Since the design-system merge (#1465) the quad shell mesher fails with \"a quadrilateral shell element turned over against its face\".\n\n- Test: `sample::tests::hex20_extrudes_the_crank_with_tangent_root_arcs` (crates/engine/src/sample.rs). Error: \"Extrude: meshing failed: cross-section region 4: meshing failed: a quadrilateral shell element turned over against its face at (10.4222, -48.3427, 0)\".\n- Corpus part `shell-perforated-plate` fails the same way.\n\nThe test is renamed `known_failure_*` and skipped by the heavy and release runs until this is fixed.",
+    "body": "Since the design-system merge (#1465) the quad shell mesher fails with \"a quadrilateral shell element turned over against its face\".\n\n- Test: `sample::tests::hex20_extrudes_the_crank_with_tangent_root_arcs` (crates/engine/src/sample.rs). Error: \"Extrude: meshing failed: cross-section region 4: meshing failed: a quadrilateral shell element turned over against its face at (10.4222, -48.3427, 0)\".\n- Corpus part `shell-perforated-plate`: its quad4 stage has failed (`error: mesh.shell failed`) since it was added in dbb53a530, before #1465. Check whether it is the same cause.\n\nThe test is renamed `known_failure_*` and skipped by the heavy and release runs until this is fixed.\n",
     "state": "open",
-    "updated_at": "2026-12-15T12:18:23Z",
+    "updated_at": "2026-12-15T12:55:03Z",
     "labels": [
       "bug",
       "area:mesh",
