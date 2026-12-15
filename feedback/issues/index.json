@@ -83,7 +83,7 @@
     "title": "Small-strain viscoelasticity (Prony series) in harmonic steps: storage and loss moduli (M17)",
     "body": "ROADMAP M17 lists \"storage and loss moduli for harmonic steps\". Today a harmonic step only has Rayleigh and structural damping, with no frequency-dependent material. I would like to contribute this.\n\n**Proposal**\n- Isotropic elastic materials take the `viscoelastic` block proposed in #1032: `{\"terms\": [{\"g\": 0.3, \"tau\": 0.001}]}`. The elastic constants are the instantaneous response and the bulk response stays elastic.\n- G′(ω)/G₀ = g∞ + Σ gᵢω²τᵢ²/(1+ω²τᵢ²) and G″(ω)/G₀ = Σ gᵢωτᵢ/(1+ω²τᵢ²), with g∞ = 1 − Σ gᵢ (Christensen, *Theory of Viscoelasticity*, 1982).\n- The complex stiffness is evaluated at each frequency of the sweep.\n\n**Verification, against closed forms**\n- Amplitude and phase of a block in uniform shear, compared with 1/G*(ω).\n- Low- and high-frequency limits.\n- For one term, the peak of tan δ at ωτ = √g∞.\n\n**Out of scope:** finite strain and explicit dynamics (#1032, @Tyler-Chiriboga), transient steps, bulk relaxation, WLF/Arrhenius.\n\n**Questions**\n1. Is this slice welcome now, and may I take it?\n2. @Tyler-Chiriboga, are you happy to share the same material block? Whichever PR lands first would add it.\n3. Should steps that don't support the block refuse the material, or use the elastic constants with a warning?\n",
     "state": "open",
-    "updated_at": "2026-12-15T12:24:48Z",
+    "updated_at": "2026-12-15T22:27:52Z",
     "labels": [
       "needs-triage"
     ],
