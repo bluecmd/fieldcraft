@@ -1,5 +1,19 @@
 [
   {
+    "number": 1514,
+    "title": "geometry: SolidCraft v0.65 tessellates a self-crossing STEP face instead of refusing it; the listing test lost its untessellatable body",
+    "body": "With the SolidCraft v0.65.0 pin (#1507), `geometry.bodies` on the STEP file in `cmd::geometry::tests` (ROD_AND_CROSSED_SHEET) no longer reports the self-crossing \"BowTie\" sheet as impossible to tessellate. SolidCraft now tessellates it, and the measures it returns are wrong:\n\n```\n{\"area\":20.0,\"bbox\":[[0,0,0],[10,10,0]],\"centroid\":[11.67,5.33,0],\"faces\":[{\"exact\":true,\"name\":\"F1:face:0\"}],\"name\":\"BowTie\",\"volume\":0.0, ...}\n```\n\nThe centroid lies outside the bounding box. Under v0.57 the face was refused with a tessellation error.\n\nTwo things follow:\n1. `bodies_lists_every_body_when_one_cannot_be_tessellated` needs another body that SolidCraft refuses, so that it keeps testing that every body is listed when one cannot be tessellated. Until then it is a known failure (`known_failure_*`, #1508).\n2. FieldCraft now accepts an invalid self-crossing face and reports nonsense measures for it. Either FieldCraft checks imported faces for self-intersection before it trusts their tessellation, or SolidCraft refuses such faces again. This needs a decision.",
+    "state": "open",
+    "updated_at": "2026-12-15T14:07:00Z",
+    "labels": [
+      "bug",
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1514"
+  },
+  {
     "number": 1513,
     "title": "xtask: the known-failure tier trusts the test name alone",
     "body": "See PR #1508 review: the known_failure_* tier is chosen by name only; no reason/issue check, and no run reports known failures that start passing.",
