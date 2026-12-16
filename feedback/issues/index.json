@@ -1600,7 +1600,7 @@
     "title": "loads: a temperature load that varies in space (activates NAFEMS LE11)",
     "body": "### Current behaviour\n\nThe oracle case `nafems-le11` is pending: it needs the temperature field T = (x² + y²)^½ + z (°C) on the nodes of a static step. A static step's `temperature` load sets one value on a target (docs/manual/structural/linear-static.md, Loads), so a field that varies over the part can only come from a coupled step's conduction solution or an initial field mapped from another model; T = r + z is not a conduction solution (∇²T = 1/r).\n\n### What you need and why\n\nNAFEMS LE11 is the standard linear thermal-stress benchmark (target σ_zz = −105 MPa at A); the thermal strain of solids is already implemented, only the field input is missing.\n\n### Expected behaviour\n\n- A temperature load whose value varies in space. Maintainer's choice: an expression of x, y, z (the form other loads would share, cf. #981 spatially varying pressure) or a per-node table.\n- nafems-le11 activated with its tolerance and refinement, docs/oracle.md regenerated.\n\n### References\n\n- NAFEMS, *The Standard NAFEMS Benchmarks*, TNSB Rev. 3, 1990, test LE11.\n",
     "state": "open",
-    "updated_at": "2026-11-26T12:48:21Z",
+    "updated_at": "2026-12-16T22:08:02Z",
     "labels": [
       "enhancement",
       "area:solver",
