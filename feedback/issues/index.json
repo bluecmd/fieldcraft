@@ -151,7 +151,7 @@
     "title": "xtask: the known-failure tier trusts the test name alone",
     "body": "See PR #1508 review: the known_failure_* tier is chosen by name only; no reason/issue check, and no run reports known failures that start passing.",
     "state": "open",
-    "updated_at": "2026-12-15T12:55:27Z",
+    "updated_at": "2026-12-17T16:02:18Z",
     "labels": [
       "needs-triage"
     ],
@@ -2134,13 +2134,16 @@
     "title": "Help wanted: wall-modelled channel LES vs Lee & Moser DNS at Re_tau ≈ 950 and 2000",
     "body": "Please run the periodic channel with Smagorinsky plus the `musker` wall model at Re_τ = 950 and 2000. Compare u_τ, C_f and the mean profile U⁺(y⁺) with the public Lee & Moser (2015) DNS data (turbulence.oden.utexas.edu).\n\nSome configurations show friction errors above 5% and a local Mach number above 0.2. We can't yet separate the effects of:\n- the wall-sampling height;\n- grid resolution;\n- forcing and flow-rate control;\n- compressibility.\n\n## Most useful\n\n- A matrix of 2–3 grid spacings × 2 wall-model sampling heights (the first cell vs the 2nd–3rd cell) × 2 Mach levels (e.g. bulk Mach 0.05 and 0.1). For each run, give its averaging window and evidence of statistical convergence (e.g. batch means).\n- For each run, report:\n  - the commit and inputs;\n  - u_τ and C_f;\n  - the largest local Mach;\n  - U⁺ at y⁺ = 30 / 100 / 300;\n  - the averaging length.\n- A wall-resolved Re_τ = 180 baseline.\n- Independent open-source LES (e.g. OpenFOAM) on the same grids.\n\nPlease declare the matrix before running, and post every run, including failed or unconverged ones.\n\nRelated: #785, #786.\n",
     "state": "open",
-    "updated_at": "2026-11-14T10:28:44Z",
+    "updated_at": "2026-12-17T16:03:59Z",
     "labels": [
       "help wanted",
+      "claimed",
       "area:cfd",
       "needs-triage"
     ],
-    "assignees": [],
+    "assignees": [
+      "fluxxnexus"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/938"
   },
   {
