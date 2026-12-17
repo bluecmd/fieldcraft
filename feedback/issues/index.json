@@ -1,5 +1,18 @@
 [
   {
+    "number": 1524,
+    "title": "geometry.bodies: curved edge lengths are measured on the tessellation polyline, so they come out short",
+    "body": "## Observed failure\n\n`geometry.bodies` reports curved edge lengths short. #1346 has the example: the elliptic edges of an elliptic cylinder (semi-axes 30 × 15 mm) are listed at 145.2700 mm and 145.2695 mm, against an exact perimeter of 145.3267 mm (−0.039 %).\n\n## Reproduction\n\nOpen `elliptic-cylinder.step` from #1346 with `geometry.open`, then run `geometry.bodies`.\n\n## Evidence\n\n`Edge::length` in `crates/geometry/src/edges.rs` measures the edge's tessellation polyline. A polyline is shorter than its curve by the chord error, so every curved edge, circles included, comes out short by an amount set by the tessellation tolerance rather than by the geometry.\n\n## Expected behaviour\n\nEdge lengths come from the exact curve. Two possible ways are the kernel's edge evaluation (Gauss–Legendre quadrature of |C′(t)| over the edge's interval) and a polyline refined until its length stops changing. With either, the elliptic edges above report 145.3267 mm to the stated precision, independent of the tessellation tolerance.\n\n## Investigation\n\nThis was split out of #1346 at the maintainer's request (review of #1489). #1489 fixes the mesh node positions on such faces, and meshing does not use this length.\n\n_AI-assisted: filed with Claude Code on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-17T07:02:02Z",
+    "labels": [
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1524"
+  },
+  {
     "number": 1523,
     "title": "GUI does not allow assigning faces to finite-volume fluid region boundaries",
     "body": "### Observed failure\n\nWhen defining boundary conditions for a finite-volume fluid region through the GUI, selected geometry faces cannot be assigned to the boundary condition. The Faces field appears empty, even when a face is selected in the viewport, and the OK button remains disabled.\n\nThe issue occurs in both Edit Fluid Region and the standalone Region Boundary dialog.\n\n\n\n### Reproduction\n\n1. Import a solid geometry representing a fluid volume.\n2. Generate a Hex8 volume mesh.\n3. Create a fluid material and a Fluid Region.\n4. Select an inlet or outlet geometry face in the viewport.\n5. Open the Region Boundary dialog.\n6. Select the fluid region and define an Inflow or Outflow condition.\n7. Observe that the selected face cannot be assigned and the OK button remains disabled.\n\n### Evidence\n\n<img width=\"2048\" height=\"1088\" alt=\"image\" src=\"https://github.com/user-attachments/assets/800050d9-4534-4a97-bbba-7d0ba3c27ef1\" />\n\n### Expected behaviour\n\nThe selected geometry faces should be assignable to the boundary condition through the GUI, allowing the user to confirm the operation without using the CLI.\n\n### Investigation\n\nI was able to assign the inflow and outflow boundary conditions successfully through the CLI using model.fluid_region.boundary with explicit body and face identifiers. This suggests that the issue is related to the GUI rather than the geometry, mesh or command itself.\n\n### Version and platform\n\nFieldCraft v0.10.1-nightly.20261211.308.1 Windows x64 Intel Core i7-8665U Intel UHD Graphics 620",
