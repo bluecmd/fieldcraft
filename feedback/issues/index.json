@@ -57,7 +57,7 @@
     "title": "geometry.bodies: curved edge lengths are measured on the tessellation polyline, so they come out short",
     "body": "## Observed failure\n\n`geometry.bodies` reports curved edge lengths short. #1346 has the example: the elliptic edges of an elliptic cylinder (semi-axes 30 × 15 mm) are listed at 145.2700 mm and 145.2695 mm, against an exact perimeter of 145.3267 mm (−0.039 %).\n\n## Reproduction\n\nOpen `elliptic-cylinder.step` from #1346 with `geometry.open`, then run `geometry.bodies`.\n\n## Evidence\n\n`Edge::length` in `crates/geometry/src/edges.rs` measures the edge's tessellation polyline. A polyline is shorter than its curve by the chord error, so every curved edge, circles included, comes out short by an amount set by the tessellation tolerance rather than by the geometry.\n\n## Expected behaviour\n\nEdge lengths come from the exact curve. Two possible ways are the kernel's edge evaluation (Gauss–Legendre quadrature of |C′(t)| over the edge's interval) and a polyline refined until its length stops changing. With either, the elliptic edges above report 145.3267 mm to the stated precision, independent of the tessellation tolerance.\n\n## Investigation\n\nThis was split out of #1346 at the maintainer's request (review of #1489). #1489 fixes the mesh node positions on such faces, and meshing does not use this length.\n\n_AI-assisted: filed with Claude Code on behalf of @Wookie1974._\n",
     "state": "open",
-    "updated_at": "2026-12-17T07:02:02Z",
+    "updated_at": "2026-12-17T17:07:49Z",
     "labels": [
       "area:mesh",
       "needs-triage"
@@ -2089,16 +2089,13 @@
     "title": "Help wanted: run-to-run and cross-machine reproducibility of a channel case (same input, same commit)",
     "body": "We need to know how much Fieldcraft channel results change when nothing in the input changes. Then code changes can be judged against the real scatter rather than against noise.\n\nPlease run the P1 input from #937 with `\"collision\": \"mrt\"`; that case completes 4,000 steps. Use unpatched `11ca41a6b3a43d18e61d1b906c77f547ea5f7e4d`, and also current develop.\n\n## Matrix (change one factor at a time)\n\n1. Same binary, same machine, run twice: are the outputs bitwise identical?\n2. Same binary with `threads` = 1, 2, 4 and 8.\n3. A rebuilt binary on a different machine, OS or CPU (and compiler version), at the same commit.\n4. The GPU backend against the CPU, if you have one.\n\n## Please report for each run\n\n- The commit, `rustc --version`, the build command and the binary's SHA256.\n- The OS and CPU (or the GPU and driver) and the thread count.\n- The exit code and the SHA256 of each output frame.\n- The final maximum Mach, the final mean streamwise velocity, and the relative change in mass.\n\nIf outputs differ, the first step or frame where they diverge is the most useful detail.\n\nFor statistics over a longer window, the wall-modelled channel inputs from #938 can be used with the same matrix. For those, please report the mean friction (u_τ) and the averaging window for each run, and post every run, including failed ones.\n\nRelated: #937, #938.\n",
     "state": "open",
-    "updated_at": "2026-12-17T15:00:10Z",
+    "updated_at": "2026-12-17T17:07:07Z",
     "labels": [
       "help wanted",
-      "claimed",
       "area:cfd",
       "needs-triage"
     ],
-    "assignees": [
-      "fluxxnexus"
-    ],
+    "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/941"
   },
   {
@@ -2134,16 +2131,13 @@
     "title": "Help wanted: wall-modelled channel LES vs Lee & Moser DNS at Re_tau ≈ 950 and 2000",
     "body": "Please run the periodic channel with Smagorinsky plus the `musker` wall model at Re_τ = 950 and 2000. Compare u_τ, C_f and the mean profile U⁺(y⁺) with the public Lee & Moser (2015) DNS data (turbulence.oden.utexas.edu).\n\nSome configurations show friction errors above 5% and a local Mach number above 0.2. We can't yet separate the effects of:\n- the wall-sampling height;\n- grid resolution;\n- forcing and flow-rate control;\n- compressibility.\n\n## Most useful\n\n- A matrix of 2–3 grid spacings × 2 wall-model sampling heights (the first cell vs the 2nd–3rd cell) × 2 Mach levels (e.g. bulk Mach 0.05 and 0.1). For each run, give its averaging window and evidence of statistical convergence (e.g. batch means).\n- For each run, report:\n  - the commit and inputs;\n  - u_τ and C_f;\n  - the largest local Mach;\n  - U⁺ at y⁺ = 30 / 100 / 300;\n  - the averaging length.\n- A wall-resolved Re_τ = 180 baseline.\n- Independent open-source LES (e.g. OpenFOAM) on the same grids.\n\nPlease declare the matrix before running, and post every run, including failed or unconverged ones.\n\nRelated: #785, #786.\n",
     "state": "open",
-    "updated_at": "2026-12-17T16:03:59Z",
+    "updated_at": "2026-12-17T17:07:56Z",
     "labels": [
       "help wanted",
-      "claimed",
       "area:cfd",
       "needs-triage"
     ],
-    "assignees": [
-      "fluxxnexus"
-    ],
+    "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/938"
   },
   {
