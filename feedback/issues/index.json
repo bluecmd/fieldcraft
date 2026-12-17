@@ -1,5 +1,31 @@
 [
   {
+    "number": 1529,
+    "title": "Mesh: mesh.member.subdivide and mesh.member.extrude",
+    "body": "Follow-up to #1487 and part of #1306 (Phase 5: draw and edit members directly).\n\n- `mesh.member.subdivide`: replaces an existing `beam2` or `rod2` element with equal-length elements of the same kind, keeping its end nodes, in one undo step.\n- `mesh.member.extrude`: extrudes an existing node by `delta` (in the active length unit) into equal-length `beam2` or `rod2` elements, creating the end node and internal nodes, in one undo step.\n",
+    "state": "open",
+    "updated_at": "2026-12-17T15:56:15Z",
+    "labels": [
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1529"
+  },
+  {
+    "number": 1528,
+    "title": "Mesh: mesh.member.subdivide and mesh.member.extrude",
+    "body": "Follow-up to #1487 and part of #1306 (Phase 5: draw and edit members directly).\n\n- `mesh.member.subdivide`: replaces an existing `beam2` or `rod2` element with equal-length elements of the same kind, keeping its end nodes, in one undo step.\n- `mesh.member.extrude`: extrudes an existing node by `delta` (in the active length unit) into equal-length `beam2` or `rod2` elements, creating the end node and internal nodes, in one undo step.\n",
+    "state": "open",
+    "updated_at": "2026-12-17T15:56:04Z",
+    "labels": [
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1528"
+  },
+  {
     "number": 1527,
     "title": "release: build times grew 44-79 % from 0.10.1 to 0.11.0 (wasmtime through SolidCraft's plugins, +99 packages)",
     "body": "The release workflow got much slower between 0.10.1 and 0.11.0. Job times from the two release runs on `main` (minutes, first successful attempt):\n\n| Job | 0.10.1 (run 48289691344) | 0.11.0 (run 49704634812) | Change |\n|---|---:|---:|---:|\n| Linux x86_64 | 63 | 113 | +79 % |\n| Flatpak x86_64 | 75 | 116 | +55 % |\n| Windows x64 | 92 | 148 | +61 % |\n| macOS aarch64 | 165 | 237 | +44 % |\n| Verify (oracle, macos-15) | 134 | 230 | +72 % |\n| Verify (test --heavy) | 42 | 54 | +29 % |\n| Verify (cargo xtask ci) | 12 | 14 | +17 % |\n\nThe macOS jobs now need the 300- and 240-minute limits raised for 0.11 (97ca4c300), and a capacity cancellation of a macOS job costs most of a day.\n\n**What changed in the dependency graph** (Cargo.lock, 6058f82af against 37c790890):\n- 795 → 894 packages (+99).\n- 0 → 27 `wasmtime*`/`cranelift*` packages. They come from SolidCraft's `plugins` feature: `fieldcraft-geometry` (feature `scripts`) depends on `solidcraft-engine-app`, whose `install()` needs `solidcraft-engine-cam`. In SolidCraft's workspace, `solidcraft-engine-cam` takes `solidcraft-engine = { workspace = true }`, and the workspace dependency is declared with `features = [\"plugins\"]`, so every build that reaches engine-cam compiles wasmtime and cranelift. FieldCraft never loads a plugin.\n- 44 → 51 `solidcraft-*` crates.\n\n**What to do:**\n1. Measure before fixing: a `cargo build --release --timings` of `fieldcraft` at both commits on the Linux release runner, to split the growth between wasmtime/cranelift, the new SolidCraft crates and our own crates. Attach both timing reports here.\n2. Ask SolidCraft to stop forcing `plugins` through the workspace dependency (app roots turn it on), then repin. This is the part we can't change on our side: `solidcraft_engine::cmd::install` asserts that the `cam` family is handed over, so dropping `solidcraft-engine-app` isn't an option.\n3. Whatever remains after 2: look at codegen-units, LTO and debug-info settings of the release profile per job, and at the cache keys of the macOS and Windows jobs (a cold build each time would explain much of their time).\n",
