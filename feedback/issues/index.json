@@ -308,7 +308,7 @@
     "title": "The quad shell mesher turns a quadrilateral over (crank hex20 cross-section, shell-perforated-plate)",
     "body": "Since the design-system merge (#1465) the quad shell mesher fails with \"a quadrilateral shell element turned over against its face\".\n\n- Test: `sample::tests::hex20_extrudes_the_crank_with_tangent_root_arcs` (crates/engine/src/sample.rs). Error: \"Extrude: meshing failed: cross-section region 4: meshing failed: a quadrilateral shell element turned over against its face at (10.4222, -48.3427, 0)\".\n- Corpus part `shell-perforated-plate`: its quad4 stage has failed (`error: mesh.shell failed`) since it was added in dbb53a530, before #1465. Check whether it is the same cause.\n\nThe test is renamed `known_failure_*` and skipped by the heavy and release runs until this is fixed.\n",
     "state": "open",
-    "updated_at": "2026-12-15T12:55:03Z",
+    "updated_at": "2026-12-18T18:08:40Z",
     "labels": [
       "bug",
       "area:mesh",
