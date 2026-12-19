@@ -333,7 +333,7 @@
     "title": "The octree mesher no longer meshes the ramp on a plate",
     "body": "Since the design-system merge (#1465) `octree::tests::a_ramp_on_a_plate_meshes` (crates/mesh/src/octree/tests.rs:500) panics on its assertion with an OctreeReport (attempts 2, 4275 grid cells, core_elements 458, layer_elements 1534).\n\nThe test is renamed `known_failure_*` and skipped by the heavy and release runs until this is fixed.",
     "state": "open",
-    "updated_at": "2026-12-15T12:18:24Z",
+    "updated_at": "2026-12-19T17:00:52Z",
     "labels": [
       "bug",
       "area:mesh",
