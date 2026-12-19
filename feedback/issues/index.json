@@ -441,7 +441,7 @@
     "title": "gpu: a readback can panic when the GPU is out of memory",
     "body": "### Observed failure\n\nWhen the GPU is out of memory, reading a result back can panic instead of returning an error.\n\n`ComputeDevice::read_regions_after` (`crates/gpu/src/compute.rs`) creates its staging buffer with a plain `create_buffer`, outside any wgpu error scope. If that allocation fails, wgpu sends the error to the device's uncaptured-error handler. The compute device sets none, and wgpu's default handler panics.\n\nFound by reading the code (CodeRabbit raised it on #1467). I have not reproduced it on a GPU.\n\n### Reproduction\n\nBy inspection only. It needs a device with too little memory left for the staging buffer, which is as large as the data read back. The existing size checks only compare it with `max_buffer_size`, not with the memory free.\n\n### Expected behaviour\n\n`read_regions_after` returns a `GpuError`, as its other failures do, so the caller reports it and a direct API caller gets a `Result`. AGENTS.md: \"Never crash\", errors are `Result`. Today only the `catch_unwind` around `Session::execute` would catch the panic, as an internal error.\n\n### Investigation\n\n- Every readback goes through it: `read`, `read_after` and `read_f32` too, so `lbm-gpu`, `fv-gpu` and `mesh-gpu` are all affected.\n- `ComputeDevice::scoped` in the same file already wraps allocations in out-of-memory and validation scopes. Creating the staging buffer through it should be enough: `let staging = self.scoped(|device| device.create_buffer(…))?;`\n- `ComputeDevice::timed` creates its query set and result buffer unscoped as well, and could be fixed the same way.\n- Worth checking: what the extra scopes cost per readback, since solvers read back often.\n- `crates/gpu` changes say in their PR which real GPU they ran on.\n\n### Version and platform\n\n`develop` at 6058f82a; any platform with a GPU backend.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
     "state": "open",
-    "updated_at": "2026-12-19T02:39:02Z",
+    "updated_at": "2026-12-19T02:48:00Z",
     "labels": [
       "bug",
       "needs-triage"
@@ -2211,7 +2211,7 @@
     "title": "Help wanted: external-flow drag benchmarks (sphere Re 100, Schäfer–Turek cylinder 2D-2, cylinder Re 3900)",
     "body": "Please contribute independent refinement studies of three cases:\n\n1. **Steady sphere at Re = 100.** Compare Cd with Johnson & Patel (1999), Cd ≈ 1.09. We see Cd about 3% high.\n2. **Schäfer & Turek (1996) 2D-2.** The maximum Cd must lie in [3.22, 3.24] and St in [0.295, 0.305]; please also report the maximum Cl. We're slightly above the Cd band.\n3. **Cylinder at Re = 3900 (LES).** Compare the mean Cd, the recirculation length and St with Parnaudeau et al. (2008), Kravchenko & Moin (2000) and Lourenço & Shih. Our coarse refinement is not monotone.\n\nFor each case, please report:\n- 3 or more resolutions (cells per diameter);\n- the domain size and blockage;\n- the inlet and outlet types;\n- the Mach number;\n- the force method;\n- the averaging window;\n- the commit and inputs.\n\nOne-factor sweeps (blockage, Mach, outlet type, wall placement) are the most valuable, because they separate geometric, compressibility, boundary-condition and averaging causes.\n\nRelated: #785, #787, #792, #798.\n",
     "state": "open",
-    "updated_at": "2026-12-17T17:17:21Z",
+    "updated_at": "2026-12-19T02:55:54Z",
     "labels": [
       "help wanted",
       "claimed",
