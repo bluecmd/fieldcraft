@@ -333,7 +333,7 @@
     "title": "The octree mesher no longer meshes the ramp on a plate",
     "body": "Since the design-system merge (#1465) `octree::tests::a_ramp_on_a_plate_meshes` (crates/mesh/src/octree/tests.rs:500) panics on its assertion with an OctreeReport (attempts 2, 4275 grid cells, core_elements 458, layer_elements 1534).\n\nThe test is renamed `known_failure_*` and skipped by the heavy and release runs until this is fixed.",
     "state": "open",
-    "updated_at": "2026-12-19T17:00:52Z",
+    "updated_at": "2026-12-19T17:18:23Z",
     "labels": [
       "bug",
       "area:mesh",
@@ -866,7 +866,7 @@
     "title": "Shell thickness is hard to find: Section greyed out without a material, form defaults to Solid on a shell mesh, search misses \"thickness\"",
     "body": "### Current behaviour\n\nOn a model that is meshed **only with shells** (`mesh.shell`, tri3) and has no material yet, I could not find how to give the faces a shell thickness in the app:\n\n1. Properties › **Section** is greyed out until a material exists. Nothing on the shell mesh or its faces points to it, and nothing about \"thickness\" appears anywhere until a material is made, the Section form is opened and its Type is changed.\n2. The New Section form's **Type defaults to Solid** even when the selection is shell faces and the whole mesh is tri3 shells, which cannot take a solid section.\n3. The command search finds nothing for **\"thickness\"**: it matches labels, ids, panels and tips, and the Section entry's tip says \"shell section\" but not thickness. Searching \"shell\" finds Shell Mesh before Section.\n\nThe capability itself works: material, then a set of faces per region, then `model.section.create {\"kind\": {\"type\": \"shell\", \"thickness\": 4}}` per set (I did walls 4 mm, base 5 mm, top 3 mm and legs 5 mm on a vertical tank that way through the control channel).\n\n### What you need and why\n\nAssigning shell thicknesses by face is the first thing done after shell-meshing a midsurface model. It should be findable without knowing the command model.\n\n### Expected behaviour\n\n- The Section form's Type defaults to the kind that fits the selection or target set: shell when its elements are tri3/quad4 shells (beam for beam2, solid for solids, the 2D kind for 2D meshes).\n- The Section button's disabled tooltip and the browser's next-step hint name the material as the missing piece and open Material from there (or the Section form offers \"New material…\" inline).\n- The command search matches \"thickness\" (and \"shell thickness\") to Section, e.g. by adding it to the entry's tip or giving catalogue entries search keywords.\n- Optional: a \"Shell Thickness\" shortcut that opens the Section form preset to Shell with the selected faces as its target, creating the set from the selection.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
     "state": "open",
-    "updated_at": "2026-12-04T10:35:42Z",
+    "updated_at": "2026-12-19T17:21:09Z",
     "labels": [
       "enhancement",
       "area:mesh",
