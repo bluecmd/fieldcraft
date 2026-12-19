@@ -1,5 +1,18 @@
 [
   {
+    "number": 1567,
+    "title": "lbm-gpu: an error during GpuFlow set-up panics wgpu (\"Mismatched pop_error_scope\") instead of returning it",
+    "body": "`GpuFlow`'s set-up (`crates/lbm-gpu/src/native.rs`) pushes an out-of-memory and a validation error scope as an array, then pops them in reverse at the end. If anything between the push and the pop returns early with `?` (a shader variant that fails to compile, a size limit, a missing device feature), the array is dropped first element first: the outer scope is popped before the inner one and wgpu panics with\n\n> Mismatched pop_error_scope call: error scopes must be popped in reverse order.\n\nSo the real error is replaced by a panic. Seen on an RTX 4070 Laptop (DX12) when a shader variant failed validation during set-up. The fix is small: hold the two scopes in two bindings, which drop in reverse order.\n",
+    "state": "open",
+    "updated_at": "2026-12-19T22:33:53Z",
+    "labels": [
+      "area:cfd",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1567"
+  },
+  {
     "number": 1562,
     "title": "Feature request: reduce GPU HRR channel step time at fixed accuracy (collide and gradient_velocity)",
     "body": "### Current behaviour\n\nA single fixed-drive HRR + Smagorinsky + Musker measurement for #938 took **10,219 s (2 h 50 min)** on a Quadro T2000, Linux x86_64, Vulkan 620.85.02, in-place f32. The unmodified solver at `785104db6e478c4f45a80d70ed2d1fcd86f327c5` advanced 188 × 60 × 94 cells for 1,509,120 steps: 1.60015 × 10¹² cell updates, or 156.6 million/s end-to-end. This was a separate measurement driver with the same setup as #1558, not the default CI suite. A second Mach case was interrupted by the operator, not reported as a solver failure.\n\n### What you need and why\n\nCan we reduce **time per HRR step** on an unchanged flow? The long run is expensive by construction, not evidence of a regression. A small workload that predicts its cost would let us test improvements without repeating a multi-hour run. This differs from estimating a solve's duration (#913), resuming it (#912) or fixing parallel readback failures (#800).\n\n### Evidence and short reproduction\n\n- Use the [#938 setup](https://github.com/tangency-labs/fieldcraft/issues/938#issuecomment-7860004032), N = 30, Reτ = 1994.756, nominal M = 0.09, σ = 0.99, Cs = 0.1. On an actual adapter, warm 16 steps. With timestamps **off**, alternate three 32-step samples per layout: `advance(31)`, `forces()`, `advance(1)`, `forces()`, `fields()` and a profile/extrema reduction. Time advancement separately from each read. The study samples every **393** steps, not every 32.\n- Median advancement: **156.8 M updates/s in place, 131.5 M/s with two buffers**. The bulk speed, peak Mach and paired wall force agreed at steps 48, 80 and 112. In place, the median combined read and reduction took 27.4 ms per sample. At the study cadence that projects to about 1% of the observed run time. Projecting the short advancement and read costs gave 10,311 s, within 1% of that one full run. These are local timings, not portable limits.\n- Separately, `Options { profile: true, streaming: Streaming::InPlace }`, subtract counters after 8 warm-up steps from those after 32 more. Of 211.4 ms summed kernel time, `collide` took 150.6 ms (71.3%) and `gradient_velocity` 46.9 ms (22.2%); `wall_sample` took 3.0 ms. Timestamp queries add pass boundaries, so these shares diagnose where to look, not unprofiled wall-time shares.\n\n### Expected behaviour\n\nUse an opt-in, bounded comparison on the same GPU to investigate redundant work and memory traffic in these two kernels. Report before/after medians with timestamps off and check velocity, density, wall impulse and stability decisions against the existing reference tolerances. Keep the grid, precision, time step, sampling, forcing and statistical criteria fixed. No hardware-specific CI threshold. An optimisation should not trade the current result for a shorter physical window.\n\n### References\n\n[Existing LES throughput measurements and extra velocity-pass traffic](https://github.com/tangency-labs/fieldcraft/blob/785104db/docs/manual/fluid/gpu.md#L420-L437), #766. I can take the bounded performance investigation if assigned; no solver changes started.\n\n_AI-assisted (Codex)._\n",
@@ -1513,7 +1526,7 @@
     "title": "ui: nonlinear_static load_paths has no form field, so editing such a step is refused",
     "body": "Found while working on #1166. A nonlinear_static step's `load_paths` (an object mapping each load name to its table) has no form field and no schema kind, so the step form can't create one. Editing a step that has load paths fails validation, the same way #1166's material-table and turbulence cases do. Fix: a schema kind for a keyed map of tables, built on #1166's two-dimension table kind (piece B1), plus a form round-trip test.",
     "state": "open",
-    "updated_at": "2026-11-27T03:25:38Z",
+    "updated_at": "2026-12-19T22:37:40Z",
     "labels": [
       "area:io",
       "needs-triage"
