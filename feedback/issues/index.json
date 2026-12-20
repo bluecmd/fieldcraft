@@ -1526,7 +1526,7 @@
     "title": "Allow wireframe display for individual body meshes",
     "body": "## Current behavior\n\nThe viewport's **Visual Style → Wireframe** setting applies to the whole view.\n\n## Requested behavior\n\nLet me display an individual body mesh as a wireframe while the other bodies stay shaded. Draw only the selected mesh's element edges so I can see the features or meshes behind it.\n",
     "state": "open",
-    "updated_at": "2026-11-27T20:03:02Z",
+    "updated_at": "2026-12-20T00:09:43Z",
     "labels": [
       "area:mesh",
       "needs-triage"
