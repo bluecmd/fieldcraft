@@ -1787,18 +1787,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1182"
   },
   {
-    "number": 1178,
-    "title": "Add geometry-based set creation to Prepare",
-    "body": "## Current behavior\n\nThe ribbon's **Set** command is under **Model → Properties → Sets**. The viewport also offers **Create set from selection…**.\n\n## Requested behavior\n\nMake geometry-based set creation available in **Prepare → Geometry**. I want to name regions from CAD geometry while preparing the part, before generating a mesh, so I can reuse those sets for analysis setup.\n",
-    "state": "open",
-    "updated_at": "2026-12-20T01:24:33Z",
-    "labels": [
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1178"
-  },
-  {
     "number": 1177,
     "title": "Allow wireframe display for individual body meshes",
     "body": "## Current behavior\n\nThe viewport's **Visual Style → Wireframe** setting applies to the whole view.\n\n## Requested behavior\n\nLet me display an individual body mesh as a wireframe while the other bodies stay shaded. Draw only the selected mesh's element edges so I can see the features or meshes behind it.\n",
