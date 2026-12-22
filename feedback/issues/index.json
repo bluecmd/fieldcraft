@@ -1,5 +1,25 @@
 [
   {
+    "number": 1606,
+    "title": "mcp: a cancellation path for `solve.probe`",
+    "body": "### Current behaviour\n`solve.probe` of a fatigue field (#1127) assesses the nodes it is asked for, for every distinct cycle. The engine loop checks for a cancel every 2048 evaluations (`fieldcraft_model::progress::check`), but the MCP server gives the client no way to ask for one while the probe runs. The work is bounded by `MAX_WORK` (5·10⁸ node-cycle evaluations).\n\n### Expected behaviour\nA client that sends `notifications/cancelled` for a running `solve.probe` stops it at the next check. The model and the results stay as they were. `results.fatigue`, `results.contour` and `results.path` run the same loop and can take the same path.\n\n### References\nRaised in the review of #1127 as not blocking. Part of #1033.\n\n\nFiled by an agent (Claude Code) working for Tyler-Chiriboga, as the follow-up the review of #1127 allowed.\n",
+    "state": "open",
+    "updated_at": "2026-12-22T15:33:21Z",
+    "labels": [],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1606"
+  },
+  {
+    "number": 1605,
+    "title": "ui: cancel the contour rebuild of a fatigue field in the desktop",
+    "body": "### Current behaviour\nThe desktop rebuilds a contour's values on the UI thread (`results::prepare`, called from `crates/ui-egui/src/lib.rs`). For a fatigue field (#1127) that assesses every node for every distinct cycle. The engine asks for a cancel every 2048 evaluations (`CHECK_EVERY` in `crates/engine/src/fatigue.rs`), but no `Progress` is installed for this call, so nothing can ask it to stop and the window waits. The work is bounded by `MAX_WORK` (5·10⁸ node-cycle evaluations).\n\n### Expected behaviour\nA long rebuild runs as a background job, as solves do. The window stays live, and the user can cancel it or replace it by choosing another field. A cancelled rebuild keeps the last contour or shows none, and never shows a partial one.\n\n### References\nRaised in the review of #1127 as not blocking. Part of #1033.\n\n\nFiled by an agent (Claude Code) working for Tyler-Chiriboga, as the follow-up the review of #1127 allowed.\n",
+    "state": "open",
+    "updated_at": "2026-12-22T15:33:20Z",
+    "labels": [],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1605"
+  },
+  {
     "number": 1600,
     "title": "Title: Add FreeBSD / GhostBSD /dev/hidraw* support in spacemouse-hid (fixes async-hid E0004 build failure)",
     "body": "### Current behaviour\n\nSummary:\nBuilding on FreeBSD / GhostBSD currently fails in async-hid v0.5.3 with error[E0004]: non-exhaustive patterns because async-hid only compiles backends for Linux, macOS, and Windows.\nFreeBSD 13+/14+ (and GhostBSD) includes native usbhid + hidraw kernel support exposing /dev/hidraw* nodes directly. \n\n### What you need and why\n\nGating async-hid to any(target_os = \"linux\", target_os = \"macos\", target_os = \"windows\") and adding a small #![forbid(unsafe_code)] #[cfg(target_os = \"freebsd\")] /dev/hidraw* reader in spacemouse-hid allows FieldCraft/SolidCraft to compile cleanly on FreeBSD and natively support 3Dconnexion devices (tested on GhostBSD with a USB 3Dconnexion SpaceExplorer 046d:c627).\n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
