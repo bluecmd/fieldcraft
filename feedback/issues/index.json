@@ -342,7 +342,7 @@
     "title": "lbm-gpu: the hybrid collision's separate gradient_velocity pass costs about 30 % of a 3-D step",
     "body": "With the hybrid collision (and Vreman's model / dynamic σ), a separate `gradient_velocity` pass reads the populations every step to give the finite-difference gradients their velocities. On a 3-D 128³ box with a sphere (RTX 4070 Laptop) that pass is 0.87 ms of a 2.81 ms step (31 %). The collision already computes each cell's velocity; writing it for the next step's gradients would remove the pass at the cost of a one-step lag in the gradients (O(Δt)). Proposed as an opt-in, off by default.\n",
     "state": "open",
-    "updated_at": "2026-12-19T22:46:11Z",
+    "updated_at": "2026-12-23T02:05:44Z",
     "labels": [
       "area:cfd",
       "needs-triage"
@@ -355,7 +355,7 @@
     "title": "lbm-gpu: every chunk encodes all 64 Spalart–Allmaras sub-step slots, even when a step needs one or two",
     "body": "With the Spalart–Allmaras model, the device encodes each chunk with all 64 ν̃ sub-step slots (plan, rate, update per slot), each gated to zero work when a step needs fewer. In steady flows a step usually needs 1–2 sub-steps, but every step still pays about 64 × 3 dispatches. On a 2-D backward-facing step at 24 cells per H this was about a quarter of the step. Encoding only as many slots as the previous chunk needed (with a safe fallback when a step needs more) should keep the results bit for bit and remove most of that cost.\n",
     "state": "open",
-    "updated_at": "2026-12-19T22:46:09Z",
+    "updated_at": "2026-12-23T02:05:42Z",
     "labels": [
       "area:cfd",
       "needs-triage"
@@ -368,7 +368,7 @@
     "title": "lbm-gpu: periodic pull links are streamed on the device although wrapped addressing already does it",
     "body": "On the GPU, every link of `flow.links()` is streamed through the link passes (`stream_links`, `scatter_links`), including `Rule::Pull` links that only pull across a periodic face. Both device layouts already read the periodic image through wrapped addressing, so those links write back the value already in place: work with no effect. In periodic boxes and especially one-cell-thick periodic slabs (2-D runs), the link passes cost a large share of the step: on a 2-D backward-facing step about 1.6 ms per step, twice the collision. Leaving pure pull links out of the device's list (without heat, where the temperature lattice needs them) should be bit-identical and faster.\n",
     "state": "open",
-    "updated_at": "2026-12-19T22:46:08Z",
+    "updated_at": "2026-12-23T02:05:39Z",
     "labels": [
       "area:cfd",
       "needs-triage"
@@ -381,7 +381,7 @@
     "title": "lbm-gpu: an error during GpuFlow set-up panics wgpu (\"Mismatched pop_error_scope\") instead of returning it",
     "body": "`GpuFlow`'s set-up (`crates/lbm-gpu/src/native.rs`) pushes an out-of-memory and a validation error scope as an array, then pops them in reverse at the end. If anything between the push and the pop returns early with `?` (a shader variant that fails to compile, a size limit, a missing device feature), the array is dropped first element first: the outer scope is popped before the inner one and wgpu panics with\n\n> Mismatched pop_error_scope call: error scopes must be popped in reverse order.\n\nSo the real error is replaced by a panic. Seen on an RTX 4070 Laptop (DX12) when a shader variant failed validation during set-up. The fix is small: hold the two scopes in two bindings, which drop in reverse order.\n",
     "state": "open",
-    "updated_at": "2026-12-19T22:33:53Z",
+    "updated_at": "2026-12-23T02:05:37Z",
     "labels": [
       "area:cfd",
       "needs-triage"
@@ -1825,7 +1825,7 @@
     "title": "Allow wireframe display for individual body meshes",
     "body": "## Current behavior\n\nThe viewport's **Visual Style → Wireframe** setting applies to the whole view.\n\n## Requested behavior\n\nLet me display an individual body mesh as a wireframe while the other bodies stay shaded. Draw only the selected mesh's element edges so I can see the features or meshes behind it.\n",
     "state": "open",
-    "updated_at": "2026-12-20T00:09:43Z",
+    "updated_at": "2026-12-23T02:05:46Z",
     "labels": [
       "area:mesh",
       "needs-triage"
