@@ -2223,20 +2223,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1077"
   },
   {
-    "number": 1074,
-    "title": "loads: a temperature load that varies in space (activates NAFEMS LE11)",
-    "body": "### Current behaviour\n\nThe oracle case `nafems-le11` is pending: it needs the temperature field T = (x² + y²)^½ + z (°C) on the nodes of a static step. A static step's `temperature` load sets one value on a target (docs/manual/structural/linear-static.md, Loads), so a field that varies over the part can only come from a coupled step's conduction solution or an initial field mapped from another model; T = r + z is not a conduction solution (∇²T = 1/r).\n\n### What you need and why\n\nNAFEMS LE11 is the standard linear thermal-stress benchmark (target σ_zz = −105 MPa at A); the thermal strain of solids is already implemented, only the field input is missing.\n\n### Expected behaviour\n\n- A temperature load whose value varies in space. Maintainer's choice: an expression of x, y, z (the form other loads would share, cf. #981 spatially varying pressure) or a per-node table.\n- nafems-le11 activated with its tolerance and refinement, docs/oracle.md regenerated.\n\n### References\n\n- NAFEMS, *The Standard NAFEMS Benchmarks*, TNSB Rev. 3, 1990, test LE11.\n",
-    "state": "open",
-    "updated_at": "2026-12-16T22:08:02Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1074"
-  },
-  {
     "number": 1066,
     "title": "oracle: MacNeal–Harder twisted beam and pinched hemisphere shell benchmarks (pending cases)",
     "body": "### Current behaviour\n\nTwo shell benchmarks of MacNeal and Harder (1985) wait in `tests/oracle/` as pending cases: `mh-twisted-beam` and `pinched-hemisphere`. Their `expected.json` already cites the reference values (0.005424 and 0.001754 for the twisted beam, 0.0940 for the hemisphere); they say they need a doubly curved or helical shell mesh. `scordelis-lo-roof-shell` and `pinched-cylinder` show that such a mesh can be written node by node with `mesh.node.add` and `mesh.element.add`, the route docs/verification.md allows.\n\n### What you need and why\n\nM4 lists the MITC4/MITC3 shells as done, verified by Scordelis–Lo and the pinched cylinder. The twisted beam (warped elements) and the pinched hemisphere (doubly curved, inextensional bending) are the two remaining standard shell tests of the same source; they are the cases a flat-facet MITC4 is most likely to miss.\n\n### Expected behaviour\n\n- Both cases get a recipe (nodes and quad4 elements written one by one, generator script in the README), a measure, a tolerance with its reason, and a refinement table.\n- A result inside the tolerance is blessed; a result outside it is recorded as a known failure with its cause, never by widening the tolerance.\n- docs/oracle.md regenerated in the commit that activates each case.\n\n### References\n\n- R. H. MacNeal, R. L. Harder, *A proposed standard set of problems to test finite element accuracy*, FEAD 1 (1985) 3–20, Fig. 6 / Table 3 (twisted beam), Fig. 9 / Table 5(b) (hemisphere).\n- T. Belytschko et al., *Stress projection for membrane and shear locking in shell finite elements*, CMAME 51 (1985) 221–258.\n",
