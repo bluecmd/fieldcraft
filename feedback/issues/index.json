@@ -695,19 +695,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1537"
   },
   {
-    "number": 1536,
-    "title": "Model, solver, decks: per-element beam orientation (model.beam.orientation)",
-    "body": "Part of #1306 (Phase 2: element attributes — per-element orientation first).\n\nAdd per-element beam orientation overrides (`model.beam.orientation`, `model.beam.orientation.clear`) for `beam2` and `beam3` elements:\n- Stored on `Model` (`beam_orientations`, backward-compatible serde) and cleaned up on `remove_element`.\n- Checked by `Model::check` (`axis_problem` and nonlinear static step refusal).\n- Used by `fieldcraft-solver` and written per element in Nastran (`CBEAM`/`CBAR`) and LS-DYNA (`*ELEMENT_BEAM_ORIENTATION`); refused by name in Abaqus.\n",
-    "state": "open",
-    "updated_at": "2026-12-17T20:04:41Z",
-    "labels": [
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1536"
-  },
-  {
     "number": 1532,
     "title": "Bug: Claim and Triage no longer start on pull requests (GitHub Actions event policy)",
     "body": "### Observed failure\n\nThe PR paths of Claim and Triage fail **before either bot starts**. A reference in a new PR no longer triggers the documented claim check, and the changed paths do not get their area labels. This is distinct from the old comment-permission error in #702 and from the CI test workflow.\n\n### Reproduction\n\n1. Open the [Claim](https://github.com/tangency-labs/fieldcraft/actions/runs/50114482147) and [Triage](https://github.com/tangency-labs/fieldcraft/actions/runs/50114484850) runs for #1531. No new PR is needed.\n2. Both summaries show zero jobs and the same annotation: “GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy.”\n\n### Evidence\n\nAs of 17:32 UTC on 17 December, all 252 `pull_request_target` runs since 3 December had conclusion `startup_failure` (128 Claim, 124 Triage). It also affects [same-repository PRs](https://github.com/tangency-labs/fieldcraft/actions/runs/47010516920). [Claim succeeded on 2 December](https://github.com/tangency-labs/fieldcraft/actions/runs/46972600882). An explicit [`/claim` on the issue](https://github.com/tangency-labs/fieldcraft/actions/runs/50111755726) still works.\n\n```sh\ngh api --paginate 'repos/tangency-labs/fieldcraft/actions/runs?event=pull_request_target&created=2026-12-03..2026-12-17&per_page=100' \\\n  --jq '.workflow_runs[] | [.name,.conclusion] | @tsv' | sort | uniq -c\n```\n\n### Expected behaviour\n\nPR references and area labels should work as described in [CONTRIBUTING.md](https://github.com/tangency-labs/fieldcraft/blob/develop/CONTRIBUTING.md), or the guide should say to use the explicit issue claim path if PR automation is intentionally disabled.\n\n### Investigation\n\nThis matches [GitHub’s December 2 event-policy change](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/). This needs a maintainer decision on the [event policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target), not more token permissions or a checkout of fork code. In the meantime contributors can use `/claim` on eligible issues before starting.\n\n### Version and platform\n\nGitHub.com Actions, `develop` at `78e74b97`, `.github/workflows/claim.yml` and `.github/workflows/triage.yml`.\n\n_AI-assisted (Codex)._\n",
