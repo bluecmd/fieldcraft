@@ -1,5 +1,18 @@
 [
   {
+    "number": 1703,
+    "title": "progress: isolate thread-local cancellation state across shared Rayon worker pools",
+    "body": "### Current behaviour\n\n`fieldcraft_model::progress::CURRENT` stores the active command's `Option<Arc<Progress>>` in a thread-local `RefCell` (`crates/model/src/progress.rs`), and `fieldcraft_parallel::with_threads` (`crates/parallel/src/lib.rs`) caches Rayon thread pools (`POOLS[threads]`) reused across commands and parallel tests:\n\n1. `model.section.compute` (`crates/engine/src/cmd/define.rs`) calls `fieldcraft_parallel::with_threads(threads, || section::compute(&loops, &opts))` directly instead of `super::solve::with_threads` (unlike every other multi-threaded command in `crates/engine/src/cmd/`), so it does not wrap the pool entry task in `progress::scoped(...)`.\n2. When a concurrent cancelled command or test (`progress::scoped(Some(p_cancelled), ...)`) yields inside `parallel::map` or `parallel::for_each_mut`, a Rayon worker holding `CURRENT = Some(p_cancelled)` can work-steal an unrelated `pool.install` task (`model.section.compute`, `Factor::new`, or solver `parallel::map` / `for_each_mut` iterations), causing `progress::current()` / `progress::check()` (such as `cholesky::Factor::new` in `section::compute`) to abort an uncancelled command or test with `Cancelled`.\n\n### What you need and why\n\nObserved as an intermittent `Solver(Model(Cancelled))` failure in `cmd::define::tests::computed_section_properties_give_a_cantilever_its_closed_form_deflections` under parallel `cargo test`, and reproducible in production whenever concurrent sessions or background tasks share a cached pool (`POOLS[N]`) while another job cancels.\n\n### Expected behaviour\n\n1. **Rayon context isolation hook (`crates/parallel/src/lib.rs`):** expose a process-wide context hook (`register_context`) applied around `pool::with_threads`, `pool::map`, and `pool::for_each_mut`, snapshotting the caller's scoped context before entering Rayon and installing a RAII guard (`map_init` / `for_each_init` / `pool.install`) that sets the caller's context for each worker task/chunk and restores the worker's prior TLS state on drop.\n2. **Progress context hook (`crates/model/src/progress.rs`, `crates/solver/src/lib.rs`, `crates/engine/src/lib.rs`):** expose `capture_context` and `enter_context` (zero allocation when both prior and new context are `None`) and register it once on solver and engine entry (`solver::init_parallel_progress`).\n3. **Uniform `section_compute` wrapper (`crates/engine/src/cmd/define.rs`):** route `model.section.compute` through `super::solve::with_threads` like all other multi-threaded commands.\n\n### Checks\n\n- `crates/solver/src/cholesky.rs` (`cancelled_progress_never_leaks_to_concurrent_factor`): holds a 2-thread pool inside a cancelled `Progress` while running concurrent `Factor::new` calls on the same pool; fails with `FactorError::Cancelled` without the fix and passes with it.\n- `crates/engine/src/cancel_tests.rs` (`cancelled_background_run_never_leaks_to_section_compute`): holds a 2-thread pool inside a cancelled `Progress` while concurrently running `model.section.compute`; fails with `cancelled` without the fix and passes with it.\n\nI have a fix ready and will open the pull request now.\n",
+    "state": "open",
+    "updated_at": "2026-12-24T17:09:28Z",
+    "labels": [
+      "enhancement",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1703"
+  },
+  {
     "number": 1666,
     "title": "mesh.shell fast method: the rectangle blocks round a hole's O-grid don't line up (per-block counts, partial frame cuts)",
     "body": "## What happens\nA flat 400 × 300 mm plate with one round 60 mm hole in the middle (a surface body), meshed with `mesh.shell {\"size\": 8, \"kind\": \"quad4\", \"allow_triangles\": true}` (fast method). The reply has 1 O-grid, 4 mapped blocks and 4 virtual splits. The O-grid round the hole is good. Away from it the rows and columns of the rectangle blocks do not line up: they lean across the blocks and kink on the split lines (along the bottom band, at the frame's x positions, and in the right strip all the way up).\n\n![fast method, 8 mm, zoomed on the hole](https://raw.githubusercontent.com/smathles/fieldcraft/issue-media/issues/o-grid-blocks/fast8-zoom.png)\n\nAll 3,116 elements are quadrilaterals and every interior node has four, so this is about alignment, not validity.\n\n## Why (from reading `shell/blocks.rs`; to be confirmed)\n`frame_cuts` puts the frame [`FRAME_RADII`] = 2 hole radii from the centre, and the cuts are applied one after another, each to the piece that still holds the hole. The first two run the full height of the plate (x = 140 and x = 260 mm); the next two only cross the middle column (y = 90 and y = 210 mm). That makes five blocks: full-height strips left and right, a block below and a block above the frame, and the O-grid square.\n\nEach block is mapped on its own, its side counts rounded from its own side lengths. The left strip's outer side is one 300 mm side divided evenly. Its inner side is three pieces: the edge of the block below (90 mm, 11.25 → 11), the frame (120 mm, 15) and the block above (90 mm, 11), each divided separately. So the strip's two sides are spaced differently, and the transfinite interpolation joins node *i* to node *i*: its lines lean, and they kink where they meet the next block's lines. The block below the frame has the same mismatch.\n\n## Expected\nA plate like this meshes as a regular grid round the O-grid: straight rows and columns from edge to edge, meeting the frame's rings node to node.\n\n## A likely fix\n- **A full 3 × 3 layout:** every frame cut runs edge to edge across the whole face, so each cut line is a grid line through the plate.\n- **Counts chosen for the whole layout at once**, not per block: interval assignment, where each chain of parallel block sides takes one whole number of segments, and every grid line keeps even spacing. Sources: Tam and Armstrong, *Finite element mesh control by integer programming*, IJNME 36, 1993; Mitchell, *High fidelity interval assignment*, IMR 1997.\n\nFound while comparing the fast and field methods on the same plate.\n",
@@ -24,19 +37,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1663"
-  },
-  {
-    "number": 1661,
-    "title": "ui: one FEM workspace instead of Mesh, Model and Results, with every tab in one row",
-    "body": "### Problem\n\nThe ribbon splits one analysis over three workspaces, Mesh, Model and Results, each with its own tabs. The split comes from the original idea of FieldCraft being a workspace inside SolidCraft. In a standalone app it gets in the way:\n\n- **Wasted clicks.** Going from Mesh to Loads & BCs takes three clicks: open the switcher, pick Model, pick the tab. Building a model means going back and forth between these all the time.\n- **Hidden tools.** Two thirds of the tabs are out of sight, and you have to remember which workspace holds the one you want.\n- **Tools is there three times**, once per workspace, with the same content.\n- **Mesh** is both a workspace and a tab in it.\n\nThe three are steps of one job on one model, not different kinds of work.\n\n### Proposal\n\nOne workspace, **FEM**, with every tab in one row, in the order of the analysis:\n\n| Before | Tabs |\n|---|---|\n| Mesh | Geometry, Mesh, Tools |\n| Model | Materials, Interactions, Loads & BCs, Steps, Tools |\n| Results | View, Graphs, Evaluate, Export, Tools |\n\n| After | Tabs |\n|---|---|\n| FEM | Geometry, Mesh, Materials, Interactions, Loads & BCs, Steps, Results, Graphs, Evaluate, Export, Tools |\n\n- Any tab is one click away, and Tools appears once.\n- The View tab is labelled **Results**: next to Steps, \"View\" no longer says what it is for. Its id stays `view`.\n- What the Results workspace switched on follows the tab instead. The contours, legend and Study's Results tab show on Results, Graphs, Evaluate and Export, and the setup tabs show the model alone. Tools keeps whichever was showing.\n- A finished solve still opens the results.\n- The switcher stays as the place for future workspaces that really are a different kind of work. For now it lists FEM only.\n\n### Compatibility\n\nOn the control channel, `ui.set {\"workspace\": \"mesh\" | \"model\" | \"results\"}` becomes an error, because the only value is `fem`. Scripts use `{\"tab\": …}`, whose ids do not change. Model files are not affected.\n\n### Related\n\n#1589 (one setup order in the dock, browser and ribbon): the single row makes the ribbon's order visible as a whole.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-24T01:05:25Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1661"
   },
   {
     "number": 1657,
@@ -212,19 +212,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1643"
-  },
-  {
-    "number": 1640,
-    "title": "mesh.shell: meshing all bodies of a tank fails with \"a shell element turned over\" where a leg is imprinted on a pad; each body alone meshes",
-    "body": "## What happens\n\n`mesh.shell` on every body of a tank midsurface model fails at every size I tried (default, 20, 50 and 100 mm):\n\n> meshing failed: a shell element turned over against its face at (795.574, 285.743, 659.41) mm: the remeshing went wrong there; mesh with another size or tolerance\n\nEach body meshed on its own (`\"body\": \"tank\"` … `\"tank (8)\"`) succeeds. The model is the user's tank from #1184 (a STEP of 8 open surface bodies written by SolidCraft; not attached here). It has:\n- a vessel (`tank (5)`) with four holes in its bottom head;\n- four pads (`tank`, `tank (6)`, `tank (7)`, `tank (8)`) that fill those holes and share their rims (stitched);\n- one body of four tube legs (`tank (4)`, radius 100 mm). Each leg is trimmed against a pad, so its top edge lies on the pad's faces without the pad being split (imprinted).\n\n## Reproduce (FieldCraft 0.11.0, the release `fieldcraft-cli`)\n\n```json\n[{\"command\":\"geometry.open\",\"params\":{\"path\":\"tank.step\"}},\n {\"command\":\"mesh.shell\",\"params\":{}}]\n```\n\nWith `\"size\": 100` it fails at (−657.352, 229.665, 619.476) mm. Three bodies are enough: the legs, the pad `tank (7)` and the vessel (`\"size\": 100`, and also 80, 120, 150 and 200 mm). Results from more runs (bodies taken out of the STEP):\n\n| Bodies | Size / tolerance | Result |\n|---|---|---|\n| all 8 | default, 20, 50, 100 | fails |\n| all 8 but the legs, or all 8 but `tank (7)` | 100 | ok |\n| legs + `tank (7)` | 100, and tolerance 1 … 8 | ok (29 edges imprinted) |\n| `tank (7)` + vessel | 100, and tolerance 2, 2.5, 3.5 | ok |\n| legs + `tank (7)` + vessel | 100 (default tolerance) | fails |\n| legs + `tank (7)` + vessel | tolerance 4.2 for all (the vessel's default) | ok |\n| legs + `tank (7)` + vessel **moved 20 m away** | 100 | **fails**, at the same leg |\n\n## What the runs show\n\n- The vessel needn't touch anything. Moved 20 m away, it still makes the leg/pad joint fail. Its only effect on the joint is its default tolerance: 1e-3 of its 4.2 m diagonal, 4.2 mm. That makes the stitch and imprint reach (twice the largest body tolerance) 8.4 mm. Without the vessel the reach is 5.5 mm (the legs' 2.74 mm). The legs and the pad are still tessellated finely (2.74 mm and 0.6 mm), so the reach is large against the legs' triangles.\n- 4 of the 5 failure points I collected lie on a leg's cylinder (about 100 mm from its axis), along the edge imprinted on the pad. The fifth is near a pad corner, on its stitched rim.\n- `passes: 1` fails as well, so the bad triangle is there before the remeshing.\n\nImprinting (`crates/mesh/src/shell/imprint.rs`) moves a free edge's vertices by up to the reach, and checks only the distance:\n- in `attach`: the snap to a vertex or an edge of the other face, the merge into its vertex, or the move to the closest point;\n- in `walk`: routing the free edge through a vertex of the other face within the snap distance.\n\nIt doesn't check that the free edge's own triangles still face the same way. Where those triangles are narrower than the move (a tube's facets beside its trimmed edge), one turns over. The remesher keeps every triangle facing as it was, and the final check then fails the mesh.\n\n## Expected\n\nThe bodies mesh together, as each does alone. Imprinting never turns over a triangle of the edge it imprints: a move that would turn one over isn't made. A closer option is tried instead (the crossing itself, not the vertex beside it), else the edge stays free and is counted in `imprinted.left`.\n\nFound while checking #1184 (the tet refusal there is a separate, expected answer).\n",
-    "state": "open",
-    "updated_at": "2026-12-23T06:28:18Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1640"
   },
   {
     "number": 1613,
@@ -470,20 +457,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1589"
   },
   {
-    "number": 1588,
-    "title": "New Step form ends with a Create Step button (from Insert before) that reads like the form submit and opens another step",
-    "body": "### Observed failure\n\nThe New Step form ends with a **Create Step…** button. At the bottom of a form that creates a step, it reads like the form's own submit. It is not: it belongs to the last field, **Insert before** (a reference to an existing step), and opens a *different* New Step form over this one. A user about to finish the step clicks it and is taken away from the step they were making.\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`\n2. Steps ▸ Step. Scroll to the bottom of the form: \"Create Step…\" under Insert before.\n3. Click it: a second New Step form opens over the first.\n\n### Expected behaviour\n\n- No \"Create Step…\" shortcut on **Insert before**: the step to insert before must already exist, so creating one from there is never what is meant.\n- Optionally, the position field shown higher up and plainer (\"Position: last ▾ / before …\").\n\n### Investigation\n\n`STEP_CREATE` ends with `reference(\"before\", \"Insert before\", C::Step)` (`crates/engine/src/cmd/forms.rs`); `Form::create_button` (`crates/ui-egui/src/form.rs`) adds \"Create {collection}…\" to every reference field while `allow_create` is set. A reference field could opt out of the create button (e.g. a flag on `reference`), set for `before` (and other \"an existing one\" references such as a buckling step's `step`).\n\n### Version and platform\n\nv0.11.0; code read at `develop` 785104db; Linux\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-20T11:38:20Z",
-    "labels": [
-      "bug",
-      "area:io",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1588"
-  },
-  {
     "number": 1587,
     "title": "Amplitudes are made on the Steps tab and missing from the browser, though loads and boundary conditions use them",
     "body": "### Observed failure\n\nAmplitudes are what loads and boundary conditions are scaled by: the Load and Boundary Condition forms have an **Amplitude** field. But Amplitude is on the **Steps** tab (Procedures panel), and the browser has no Amplitudes group. While setting up a load you have to leave the Loads tab to find where amplitudes are made, and once made they are not listed in the tree with the loads that use them.\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`, Loads ▸ Load: the form has an Amplitude field.\n2. Look for Amplitude on the Loads tab: it is not there; it is under Steps ▸ Procedures.\n3. Make one: the browser lists it under no group.\n\n### Expected behaviour\n\n- Amplitude sits with what uses it: in the Loads tab (e.g. a \"Time histories\" panel beside Loads and Boundary Conditions), and the Amplitude field's \"Create Amplitude…\" shortcut opens it from the load form.\n- The browser lists amplitudes (under Loads & BCs, or their own group next to it).\n- The Amplitude field reads as optional where it applies (its hint already says \"none: the value as given\"), and is hidden or greyed for steps that refuse it.\n\n### Version and platform\n\nv0.11.0; code read at `develop` 785104db; Linux\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
@@ -509,20 +482,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1586"
-  },
-  {
-    "number": 1585,
-    "title": "Tabular amplitude form shows no points table and no Add button",
-    "body": "### Observed failure\n\nSteps ▸ Amplitude with Type **Tabular** shows no input for the points: no table, no row and no \"+ Add\" button. A tabular amplitude cannot be entered in the form. Smooth step and Periodic show their fields.\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`\n2. Steps ▸ Procedures ▸ Amplitude (opens on Tabular).\n3. Below Type there is nothing to type the (time, factor) points into.\n\n### Expected behaviour\n\nThe Points table shows with at least one empty row, or with \"+ Add\", as the other row tables do (e.g. the periodic amplitude's Terms when present).\n\n### Investigation\n\nSuspected cause, not confirmed by running it:\n- `points` is a required `rows_up_to(...)` field with no default (`crates/engine/src/cmd/forms.rs`, `AMPLITUDE`).\n- `schema::fill` (`crates/engine/src/schema.rs`) prefills required groups and variants with `{}`, but a `Kind::Rows` field only gets a value when it has a default, so `points` stays absent.\n- `Form::rows` (`crates/ui-egui/src/form.rs`) begins `let Some(Value::Array(list)) = obj.get_mut(key) else { … return };`: with the key absent it draws nothing, not even its \"+ Add\" button.\n\nA fix could treat a missing rows key as `[]` in `Form::rows` (drawing \"+ Add\"), or prefill required rows with `[]` (or one prefilled row) in `schema::fill`, with a form test that the tabular amplitude shows its Add button. Other required row fields without a default would be affected the same way.\n\n### Version and platform\n\nv0.11.0; code read at `develop` 785104db; Linux\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-20T11:38:15Z",
-    "labels": [
-      "bug",
-      "area:ui",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1585"
   },
   {
     "number": 1584,
