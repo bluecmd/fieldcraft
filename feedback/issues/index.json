@@ -721,19 +721,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1532"
   },
   {
-    "number": 1529,
-    "title": "Mesh: mesh.member.subdivide and mesh.member.extrude",
-    "body": "Follow-up to #1487 and part of #1306 (Phase 5: draw and edit members directly).\n\n- `mesh.member.subdivide`: replaces an existing `beam2` or `rod2` element with equal-length elements of the same kind, keeping its end nodes, in one undo step.\n- `mesh.member.extrude`: extrudes an existing node by `delta` (in the active length unit) into equal-length `beam2` or `rod2` elements, creating the end node and internal nodes, in one undo step.\n",
-    "state": "open",
-    "updated_at": "2026-12-17T15:56:15Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1529"
-  },
-  {
     "number": 1528,
     "title": "Mesh: mesh.member.subdivide and mesh.member.extrude",
     "body": "Follow-up to #1487 and part of #1306 (Phase 5: draw and edit members directly).\n\n- `mesh.member.subdivide`: replaces an existing `beam2` or `rod2` element with equal-length elements of the same kind, keeping its end nodes, in one undo step.\n- `mesh.member.extrude`: extrudes an existing node by `delta` (in the active length unit) into equal-length `beam2` or `rod2` elements, creating the end node and internal nodes, in one undo step.\n",
