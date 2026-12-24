@@ -617,32 +617,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1571"
   },
   {
-    "number": 1570,
-    "title": "lbm-gpu: periodic pull links are streamed on the device although wrapped addressing already does it",
-    "body": "On the GPU, every link of `flow.links()` is streamed through the link passes (`stream_links`, `scatter_links`), including `Rule::Pull` links that only pull across a periodic face. Both device layouts already read the periodic image through wrapped addressing, so those links write back the value already in place: work with no effect. In periodic boxes and especially one-cell-thick periodic slabs (2-D runs), the link passes cost a large share of the step: on a 2-D backward-facing step about 1.6 ms per step, twice the collision. Leaving pure pull links out of the device's list (without heat, where the temperature lattice needs them) should be bit-identical and faster.\n",
-    "state": "open",
-    "updated_at": "2026-12-23T02:05:39Z",
-    "labels": [
-      "area:cfd",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1570"
-  },
-  {
-    "number": 1567,
-    "title": "lbm-gpu: an error during GpuFlow set-up panics wgpu (\"Mismatched pop_error_scope\") instead of returning it",
-    "body": "`GpuFlow`'s set-up (`crates/lbm-gpu/src/native.rs`) pushes an out-of-memory and a validation error scope as an array, then pops them in reverse at the end. If anything between the push and the pop returns early with `?` (a shader variant that fails to compile, a size limit, a missing device feature), the array is dropped first element first: the outer scope is popped before the inner one and wgpu panics with\n\n> Mismatched pop_error_scope call: error scopes must be popped in reverse order.\n\nSo the real error is replaced by a panic. Seen on an RTX 4070 Laptop (DX12) when a shader variant failed validation during set-up. The fix is small: hold the two scopes in two bindings, which drop in reverse order.\n",
-    "state": "open",
-    "updated_at": "2026-12-23T02:05:37Z",
-    "labels": [
-      "area:cfd",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1567"
-  },
-  {
     "number": 1562,
     "title": "Feature request: reduce GPU HRR channel step time at fixed accuracy (collide and gradient_velocity)",
     "body": "### Current behaviour\n\nA single fixed-drive HRR + Smagorinsky + Musker measurement for #938 took **10,219 s (2 h 50 min)** on a Quadro T2000, Linux x86_64, Vulkan 620.85.02, in-place f32. The unmodified solver at `785104db6e478c4f45a80d70ed2d1fcd86f327c5` advanced 188 × 60 × 94 cells for 1,509,120 steps: 1.60015 × 10¹² cell updates, or 156.6 million/s end-to-end. This was a separate measurement driver with the same setup as #1558, not the default CI suite. A second Mach case was interrupted by the operator, not reported as a solver failure.\n\n### What you need and why\n\nCan we reduce **time per HRR step** on an unchanged flow? The long run is expensive by construction, not evidence of a regression. A small workload that predicts its cost would let us test improvements without repeating a multi-hour run. This differs from estimating a solve's duration (#913), resuming it (#912) or fixing parallel readback failures (#800).\n\n### Evidence and short reproduction\n\n- Use the [#938 setup](https://github.com/tangency-labs/fieldcraft/issues/938#issuecomment-7860004032), N = 30, Reτ = 1994.756, nominal M = 0.09, σ = 0.99, Cs = 0.1. On an actual adapter, warm 16 steps. With timestamps **off**, alternate three 32-step samples per layout: `advance(31)`, `forces()`, `advance(1)`, `forces()`, `fields()` and a profile/extrema reduction. Time advancement separately from each read. The study samples every **393** steps, not every 32.\n- Median advancement: **156.8 M updates/s in place, 131.5 M/s with two buffers**. The bulk speed, peak Mach and paired wall force agreed at steps 48, 80 and 112. In place, the median combined read and reduction took 27.4 ms per sample. At the study cadence that projects to about 1% of the observed run time. Projecting the short advancement and read costs gave 10,311 s, within 1% of that one full run. These are local timings, not portable limits.\n- Separately, `Options { profile: true, streaming: Streaming::InPlace }`, subtract counters after 8 warm-up steps from those after 32 more. Of 211.4 ms summed kernel time, `collide` took 150.6 ms (71.3%) and `gradient_velocity` 46.9 ms (22.2%); `wall_sample` took 3.0 ms. Timestamp queries add pass boundaries, so these shares diagnose where to look, not unprofiled wall-time shares.\n\n### Expected behaviour\n\nUse an opt-in, bounded comparison on the same GPU to investigate redundant work and memory traffic in these two kernels. Report before/after medians with timestamps off and check velocity, density, wall impulse and stability decisions against the existing reference tolerances. Keep the grid, precision, time step, sampling, forcing and statistical criteria fixed. No hardware-specific CI threshold. An optimisation should not trade the current result for a shorter physical window.\n\n### References\n\n[Existing LES throughput measurements and extra velocity-pass traffic](https://github.com/tangency-labs/fieldcraft/blob/785104db/docs/manual/fluid/gpu.md#L420-L437), #766. I can take the bounded performance investigation if assigned; no solver changes started.\n\n_AI-assisted (Codex)._\n",
@@ -825,19 +799,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1526"
-  },
-  {
-    "number": 1524,
-    "title": "geometry.bodies: curved edge lengths are measured on the tessellation polyline, so they come out short",
-    "body": "## Observed failure\n\n`geometry.bodies` reports curved edge lengths short. #1346 has the example: the elliptic edges of an elliptic cylinder (semi-axes 30 × 15 mm) are listed at 145.2700 mm and 145.2695 mm, against an exact perimeter of 145.3267 mm (−0.039 %).\n\n## Reproduction\n\nOpen `elliptic-cylinder.step` from #1346 with `geometry.open`, then run `geometry.bodies`.\n\n## Evidence\n\n`Edge::length` in `crates/geometry/src/edges.rs` measures the edge's tessellation polyline. A polyline is shorter than its curve by the chord error, so every curved edge, circles included, comes out short by an amount set by the tessellation tolerance rather than by the geometry.\n\n## Expected behaviour\n\nEdge lengths come from the exact curve. Two possible ways are the kernel's edge evaluation (Gauss–Legendre quadrature of |C′(t)| over the edge's interval) and a polyline refined until its length stops changing. With either, the elliptic edges above report 145.3267 mm to the stated precision, independent of the tessellation tolerance.\n\n## Investigation\n\nThis was split out of #1346 at the maintainer's request (review of #1489). #1489 fixes the mesh node positions on such faces, and meshing does not use this length.\n\n_AI-assisted: filed with Claude Code on behalf of @Wookie1974._\n",
-    "state": "open",
-    "updated_at": "2026-12-17T17:07:49Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1524"
   },
   {
     "number": 1523,
