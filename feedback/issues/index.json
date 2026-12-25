@@ -1,5 +1,19 @@
 [
   {
+    "number": 1810,
+    "title": "Windows installer (.msi) in releases",
+    "body": "### Current behaviour\n\nOn Windows, FieldCraft ships only as `fieldcraft-<v>-windows-x64.zip`. There is no Start menu entry, no entry under Settings > Apps, and `fieldcraft-cli` is not on the `PATH`.\n\n### What you need and why\n\nAn official `.msi` beside the zip, as SolidCraft ships. It gives Windows users a normal install, update and uninstall, and can be deployed silently (`msiexec /i <file> /qn`).\n\nIt would also let ArtCraft Launcher install FieldCraft on Windows if it is ever listed there: the launcher looks for `<app>-<v>-windows-x64.msi` or a `-portable.zip`, and recognises neither in today's releases.\n\n### Expected behaviour\n\n- Each release and nightly carries `fieldcraft-<v>-windows-x64.msi`, listed in `SHA256SUMS.txt`. The zip stays.\n- The in-app updater does not swap files that Windows Installer owns. It downloads and verifies the next MSI and opens it, as it does for `.deb` and `.rpm`.\n\nI have a working implementation, tested on a clean Windows runner, and will link it as a draft PR so you can judge the approach. I'm happy to change or drop it.\n\n### References\n\n- Release builds: #72\n- SolidCraft's installer: https://github.com/tangency-labs/solidcraft/blob/main/assets/platforms/windows/solidcraft.wxs",
+    "state": "open",
+    "updated_at": "2026-12-25T22:36:48Z",
+    "labels": [
+      "enhancement",
+      "area:infra",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1810"
+  },
+  {
     "number": 1802,
     "title": "Navigation: add SolidCraft's CATIA mouse preset",
     "body": "### Current behaviour\n\nI want to navigate the 3D view with my mouse using the CATIA navigation style, as is possible in SolidCraft. \n\n### What you need and why\n\nI want to navigate the 3D view with my mouse using the CATIA navigation style, as is possible in SolidCraft. \n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
