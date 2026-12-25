@@ -689,19 +689,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1596"
   },
   {
-    "number": 1595,
-    "title": "mesh.size.set: a growth rate per size control (transition speed per refinement)",
-    "body": "## Request\n\nLet each local size control carry its own transition rate, so different refinements can grade at different speeds: for example a fine weld toe that grows out at 1.1× per element, and a hole that grows at 1.5×.\n\n```json\n{\"command\":\"mesh.size.set\",\"params\":{\"name\":\"Toe\",\"size\":5,\"faces\":[…],\"growth\":0.1}}\n```\n\n## Today\n\n`mesh.size.growth {\"rate\"}` (0.05–2, default 0.3) is one rate for the whole model. Only the tet mesher can override it, and only for a whole run (`mesh.tet.generate`'s `grading`). `mesh.size.set` has no rate of its own.\n\n## Proposed behaviour\n\n- `mesh.size.set` takes an optional `growth`: the same quantity as `mesh.size.growth`'s `rate` (the largest change of element size per unit length away from the control). Omitted, it uses the model's rate. The size at a point stays the minimum over the controls of `size_c + growth_c · d_c`, so each control's own rate governs its zone.\n- The docs and the form state the relation users think in: neighbouring elements differ by about `1 + rate` (a ratio of 1.5 ↔ rate 0.5, 1.1 ↔ 0.1). Accepting a `ratio` as well (stored as `rate = ratio − 1`) would also help.\n- `mesh.size.list` shows each control's rate.\n- Every mesher honours it, `mesh.shell` included (#1593), and so do the structured shell faces (#1594).\n\nTheory: the graded size field `h(x) = min_c (h_c + g_c · d_c(x))` with each `g_c` bounded keeps the field's Lipschitz bound at max g_c (Persson, *Mesh size functions for implicit geometries and PDE-based gradient limiting*, Engineering with Computers 22, 2006). This is the field the meshers already use, with a slope per source instead of one slope.\n",
-    "state": "open",
-    "updated_at": "2026-12-20T12:11:37Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1595"
-  },
-  {
     "number": 1594,
     "title": "mesh.shell quad4: stepped bands and rings ignore the size field and growth rate (2.6–3× jumps)",
     "body": "## What happens\n\nIn an all-quad shell mesh, the transition rows of a stepped band or ring are spaced evenly through the face, and the code uses as few of them as it can. Neither the size field nor the growth rate decides where they go, or how large each step is. On a wide conical face, the length around the circle swings from 20 to 90 mm with a 40 mm target, and the count drops by about 2.6× at each zipper ring.\n\n## Reproduce (FieldCraft 0.11.0)\n\nA tank top: a shallow cone (10°, r 82–994 mm) between a small cap and a rounded rim (about 50 mm radius) where it meets the wall. Global size 40, `mesh.shell {\"kind\":\"quad4\",\"tolerance\":4}`, default growth 0.3.\n\n![before](https://raw.githubusercontent.com/smathles/fieldcraft/79e39c023b328322f8a93dae70690502e45cfc4f/tank-top-shell-sizing/before-band-steps.png)\n\nMeasured on the cone (mm; radial and around-the-circle element edge lengths):\n\n| radius | radial | around | ≈ count around |\n|---|---|---|---|\n| 950 | 41 | 24 | 250 |\n| 750 | 29 | 23 | (row) |\n| 700 | 43 | 45 | 100 |\n| 500 | 33 | 40 | (row) |\n| 450 | 40 | 75 | 38 |\n| 200 | 39 | 89 | 14 |\n| 100 | 35 | 47 | 14 |\n\nThe radial length follows the size. The length around the circle doesn't: between rows the count is fixed, so it grows with the radius until the next row cuts the count by up to 3:1. 30 remesh passes give the same mesh, element for element.\n\n## Cause\n\n`crates/mesh/src/shell/mapped.rs`, `Work::stepped_ring`: \"The count steps in as few transition rows as fit (a template takes three edges of its row into one), each row a whole circle round the ring, the rows evenly between the side and the arc\". `rows_of_steps` starts at 1 and grows only until every block's plan fits. The row levels are `(i + 1) * levels / (rows_of_steps + 1)`, and each row's count is a geometric interpolation between the two rims.\n\n## Expected\n\nThe rows go where the size field asks. Walking from the finer rim to the coarser, a row is placed where the length around the circle, for the current count, would fall below the field's size by more than the growth allows. Each row's step is at most the growth ratio (1 + growth), where the 1:3 template allows it. With growth 0.3 that is about 1.3× per row, not 2.6–3×. A face where the band can't do this should fall back to the free method rather than make a mesh whose sizes ignore the field.\n\nFor comparison, the same model with `mesh.size.growth {\"rate\":0.1}` happened to drop the band on this face. The free method then graded smoothly, 22 → 35 mm over about 150 mm, at the rate asked:\n\n![growth 0.1, free method](https://raw.githubusercontent.com/smathles/fieldcraft/79e39c023b328322f8a93dae70690502e45cfc4f/tank-top-shell-sizing/after-growth-0.1.png)\n\nRelated: #1593 (shell meshes ignore local size controls), #1596 (the rim's curvature size is applied in every direction, which sets the cone's fine outer count).\n",
@@ -752,19 +739,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1590"
-  },
-  {
-    "number": 1589,
-    "title": "Setup order differs between the Stages dock, the browser tree and the ribbon; the tree does not read top to bottom",
-    "body": "### Observed failure\n\nThe order you set a model up in is shown three ways, and they disagree:\n\n| Where | Order |\n|---|---|\n| Stages dock (`engine/src/progress.rs`, `Stage::ALL`) | Geometry, Mesh, Material, Section, Supports, Loads, Step, Solve, Results |\n| Browser tree (`ui-egui/src/browser.rs`, `GROUPS`) | Geometry, Mesh, **Sets**, Materials, Sections, **Steps, Loads & BCs, Interactions**, Fluid Domains, Results |\n| Ribbon tabs (`engine/src/catalogue.rs`, `Tab::ALL`) | Geometry, Mesh, Materials, **Interactions, Loads, Steps**, … |\n\nReading the tree top to bottom does not give the recommended process: Steps come before the loads they activate, Interactions come after Loads, and Sets head the definitions although they are made along the way.\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`\n2. Compare the Stages dock's chips, the browser's groups and the ribbon's tabs.\n\n### Expected behaviour\n\nOne order everywhere, read top to bottom (tree), left to right (dock, ribbon), following what depends on what: for example Geometry → Mesh → Materials → Sections → Interactions → Loads & BCs (with Amplitudes) → Steps → Solve → Results, with Sets listed last among the definitions (or beside Geometry, where #1178 put their creation). A test can pin that the three lists agree.\n\nIf the per-region definition in #1356 lands, Materials and Sections fold into it and the order changes once, in all three places.\n\n### Version and platform\n\nv0.11.0; code read at `develop` 785104db; Linux\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-20T11:38:22Z",
-    "labels": [
-      "bug",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1589"
   },
   {
     "number": 1587,
