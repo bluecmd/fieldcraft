@@ -563,32 +563,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1643"
   },
   {
-    "number": 1613,
-    "title": "mesh.line.generate: an untagged chord across a curved body edge should not count as covering it",
-    "body": "Follow-up to #1543 (raised by CodeRabbit in review on #1546).\n\nIn `edges` mode, a body edge is taken as covered by the body's mesh when its element edges run along it. When the mesh carries no edge tags (a solid mesh), the fallback accepts any element edge whose two ends lie on the edge. On a curved open edge with only its two corners as mesh nodes, a straight element edge between the corners therefore counts as covering it. The edge is then meshed as one straight member, counted in `conformed`, with no `size` or `divisions` applied. Geometry alone cannot tell such a chord from an element edge that follows the curve.\n\nThe tagged case is already handled in #1546: coverage is kept per edge, an element edge tagged with another edge is skipped, and a closed edge with fewer than three corners is never taken as covered.\n\n**Wanted:** a rule for when an untagged element edge follows a curved edge closely enough to cover it, such as a sagitta bound. The tolerance must come from a cited source, such as the tessellation tolerance the mesh was made to, not a value picked to make one case pass. Otherwise the edge is divided along its own curve and not counted in `conformed`. Add a regression test: a coarse tet mesh whose one element edge spans a curved edge.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
-    "state": "open",
-    "updated_at": "2026-12-23T02:48:04Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1613"
-  },
-  {
-    "number": 1612,
-    "title": "mesh.line.generate: skip a curve shorter than the join tolerance instead of joining its own ends",
-    "body": "Follow-up to #1543 (raised by CodeRabbit in review on #1548).\n\n`mesh.line.generate` joins curve ends that lie within the run's join tolerance of each other: `JOIN` (1e-8) times the curves' extent, but never less than `units::min_geometry_length()`. A curve shorter than that tolerance therefore has both of its ends on one joint.\n\n**Example:** a sketch with a 10,000 mm line and a separate 0.00005 mm line. The join tolerance is 0.0001 mm. The short line passes the curve extraction, but its two ends get the same joint. With `divisions: 1`, the self-connection check then refuses the whole run (\"would join node … to itself\").\n\n**Wanted:** a curve that is no longer than the join tolerance is not meshed. It is listed in `skipped` by name, with the reason, so the rest of the sketch is still meshed. Ends of different curves that coincide are still joined. Add a regression test with the example above.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
-    "state": "open",
-    "updated_at": "2026-12-23T02:47:58Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1612"
-  },
-  {
     "number": 1611,
     "title": "results.envelope: smallest and largest value over static steps, and the step that gives it",
     "body": "### Current behaviour\n\nWith one static step per load case, finding the worst case means probing every step and comparing by hand. `results.envelope` is listed as coming soon (M9).\n\n### What you need and why\n\nTo size a part loaded in many ways: the worst value, and which case gives it.\n\n### Expected behaviour\n\nA first step, numbers only, as a query:\n\n```json\n{\"command\": \"results.envelope\", \"params\": {\"steps\": [\"Lift\", \"Brake\"], \"field\": \"von_mises\", \"set\": \"fillet\"}}\n```\n\nIt replies the smallest and largest value of a nodal field over all nodes, and at each node of `nodes` or `set`, each with the step that gives it. Without `steps`, every solved static step is compared.\n\n- The field is computed in each step and then compared, so a von Mises extreme is that of one real load case, not a mix of components from several.\n- Of equal values, the first step is named. A step where a node has no value (a contact gap off the contact) is passed over.\n- Stresses are the ones `results.contour` shows. For a shell that is the top surface only.\n\nNot in this step: frames of nonlinear or explicit steps, and a contour of the envelope.\n\nWould you accept a pull request for this?\n\n### Pictures\n\nNone.\n\n### References\n\nNone: it compares existing results.\n",
@@ -767,19 +741,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1592"
   },
   {
-    "number": 1591,
-    "title": "Section view: elements on the cut-away side can still be picked (click, hover, box and lasso)",
-    "body": "### Observed failure\n\nWith a section view on (View ▸ Section View, `view.section`), elements on the side the cut removes can still be picked. A click, the hover highlight, and box or lasso selection all reach elements that are not drawn, so you select things you cannot see. Often they are in front of what you meant to pick, which then cannot be reached through the cut.\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`, Mesh ▸ Tet Mesh, OK.\n2. View ▸ Section View, a plane through the middle of the bar.\n3. Select: Elements (or Element faces). Click where the removed half was drawn before the cut, or drag a box over the cut face: elements of the removed half are hovered and selected.\n\n### Expected behaviour\n\nPicking follows what is drawn. With a section view on:\n- elements, element faces, nodes and geometry wholly on the removed side are not pickable (hover, click, box, lasso, and `surface_point` for probes and orbit centres);\n- the pick ray starts at the cut plane, so the first item behind the cut (an element cut by the plane, or the inner faces now visible) is what a click picks. This is also what #1358 (point 5) needs to pick shell faces from inside a vessel;\n- elements cut by the plane stay pickable, as they are drawn (capped).\n\n### Investigation\n\n`ModelApp::scene` (`crates/ui-egui/src/lib.rs`) cuts only the drawn scene: `fieldcraft_engine::view::cut_scene(&mut s, &self.session, &self.display.1, show, plane, …)` when `self.session.section` is set. Picking goes through `ModelApp::with_picker`, which builds `selection::Picker` from the uncut `DisplayMesh` (`self.display.1` or the plot's) and never reads `session.section`. That path is used by `pick_at`, `select_box`, the lasso and `surface_point`. A fix could pass the section plane into `Picker`: reject items whose geometry is entirely on the removed side, and clip each pick ray to the kept half-space (start it at the ray's intersection with the plane). A test can select through a cut over the control channel and assert that no removed element is picked.\n\n### Version and platform\n\nv0.11.0; code read at `develop` 785104db; Linux\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-20T11:43:14Z",
-    "labels": [
-      "bug",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1591"
-  },
-  {
     "number": 1590,
     "title": "The previous command selection stays selected into the next command and cannot be removed",
     "body": "### Observed failure\n\nAfter picking something (faces, a set, elements) for one operation and finishing it, the picks are **still selected** when starting the next operation. They show highlighted, they flow into the next form's target, and they could not be removed from it.\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`\n2. Select a face; Loads ▸ Boundary Condition ▸ Fixed; OK.\n3. Loads ▸ Load: the face from step 2 is still highlighted and becomes the new load's target. Selecting other faces for the load leaves the earlier face shown as selected and it could not be deselected.\n\n(Exact clicks to be confirmed; reported from use.)\n\n### Expected behaviour\n\n- OK on a form that took the selection as its target ends that selection: the next command starts with nothing picked (or with the selection only when the user picked something since).\n- Within a form, a picked item can always be removed (click it again / Ctrl-click / Clear on the Target row / Esc).\n\n### Investigation\n\nProbably the interplay of two deliberate behaviours:\n- `ModelApp::begin` → `target_selection` (`crates/ui-egui/src/lib.rs`, from #1459) fills a newly opened load, BC or coupling form from the current selection;\n- `submit_dialog` does not clear the selection after OK, and `resume_form_picks` re-selects a form's held picks when returning to it, which may be what keeps the earlier items selected.\n\n### Version and platform\n\nv0.11.0; code read at `develop` 785104db; Linux\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
@@ -817,20 +778,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1587"
-  },
-  {
-    "number": 1586,
-    "title": "Steps ribbon: seven procedure buttons duplicate the Step form choice, and the form icon does not follow the procedure",
-    "body": "### Observed failure\n\nThe Steps tab has a **Step** button and, beside it, a **Procedures** panel of seven more buttons (Nonlinear, Explicit, Heat Transfer, Implicit Dynamic, Harmonic, Cavity, Magnetostatic). Each opens the same New Step form with a different procedure preset (`catalogue.rs`: `variant(… \"model.step.create\", {\"procedure\": …})`). The procedure is also chosen in the form itself, so the same choice is offered in two places, and the ribbon is crowded with buttons that are not separate commands.\n\nIn the form, changing the procedure (e.g. Linear static → Implicit dynamic) leaves the form's header icon as it was: the icon is the command's or the entry's, not the procedure's, so it does not confirm what is being made.\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`, Steps tab: Step plus seven procedure buttons.\n2. Click Step; change Procedure from Static to Implicit dynamic. The header icon stays the same.\n3. Click Implicit Dynamic on the ribbon instead: the same form, preset.\n\n### Expected behaviour\n\n- One **Step** entry. The procedure is chosen in the form, or from a drop-down on the Step button (the way Static's drop-down in Solve ▸ Implicit holds its variants), not seven top-level buttons.\n- The form header's icon (and the browser row's) follows the chosen procedure.\n\n### Version and platform\n\nv0.11.0; code read at `develop` 785104db; Linux\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-20T11:38:17Z",
-    "labels": [
-      "bug",
-      "area:io",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1586"
   },
   {
     "number": 1584,
@@ -871,19 +818,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1582"
-  },
-  {
-    "number": 1581,
-    "title": "mesh.line.generate: start a fully covered closed edge at a mesh corner, not the CAD seam",
-    "body": "Follow-up to #1543 (raised in review on #1547).\n\nWhen `mesh.line.generate` meshes a body's closed edge (a hole's rim, say), the stations start and end at the edge's CAD seam. If the shell mesh covers the whole rim but has no node at the seam, Line Mesh adds a new node there. The shell element edge that crosses the seam is then split by two members instead of being shared, and the rim doesn't count as `conformed`.\n\n**Wanted:** for a closed edge that the body's mesh covers end to end, start the stations at an existing mesh corner and keep the element edge that crosses the seam as one member, with its middle node for quadratic members. This needs members built across the curve's seam: stations that wrap past the curve's length, and middle nodes placed by arc length across the seam. A rim that isn't fully covered keeps the geometric seam. Add a test with a shell-meshed plate whose hole rim has no mesh node at the seam.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
-    "state": "open",
-    "updated_at": "2026-12-20T01:17:16Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1581"
   },
   {
     "number": 1580,
