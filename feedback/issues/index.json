@@ -563,20 +563,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1644"
   },
   {
-    "number": 1643,
-    "title": "model.amplitude.import_csv: import named tabular amplitudes from CSV and raise the point cap",
-    "body": "### Current behaviour\n\n`Amplitude::Tabular` (`crates/model/src/amplitudes.rs`) is capped at `MAX_AMPLITUDE_POINTS = 10_000`, and the only way to create an amplitude is `model.amplitude.create`, which takes an inline JSON array of `{\"time\", \"value\"}` objects.\n\n### What you need and why\n\nTo drive explicit dynamic or transient heat steps with loads measured on a real machine, for example 5 minutes sampled at 1 kHz: 300,000 points, over several force or displacement channels. Entering 300,000 points per channel by hand or as inline JSON in a script is impractical, and 10,000 points truncates a 1 kHz recording to 10 seconds.\n\n### Expected behaviour\n\n1. **Raise and justify `MAX_AMPLITUDE_POINTS`** from `10_000` to `1_000_000` (16 MB per curve in memory, ~75 MB in pretty `model.json` under the 256 MiB text-part cap, and at most 20 binary-search comparisons per evaluation via `slice::partition_point`).\n2. **Add `model.amplitude.import_csv`** (`crates/engine/src/cmd/define.rs`, parser in `crates/io/src/csv.rs`):\n   - Reads a CSV file (one time column and one or more named channel columns) and creates a tabular `Amplitude` for each chosen channel (or all non-time columns when `channels` is omitted), optionally renaming channels (`{\"column\", \"name\"}`), adding a `prefix`, converting times from `time_unit` (default `\"s\"`), or replacing existing amplitudes (`replace: true`).\n   - Supports `,`, `;`, and `\\t` delimiters (`separator`: `\"auto\"` or explicit) and `.` or `,` decimal marks (`decimal`: `\"auto\"` or explicit), UTF-8 BOM, CRLF/LF line endings, and RFC 4180 quoted fields.\n   - Treats files as hostile: rejects non-increasing/duplicate times, `NaN`/`inf`/non-numeric cells, missing or mismatched columns, unclosed quotes, and exceeding `MAX_AMPLITUDE_POINTS` or the file byte limit — with the 1-based line number in every row error.\n   - Updates `Model` atomically (validates all columns, names, and points before inserting anything).\n3. **Fast lookup & persistence**:\n   - `Amplitude::value(t)` stays `O(log n)` (`partition_point`) at 300,000 points.\n   - Saving and reopening the `.fieldcraft` model restores the exact same curves; report the measured `.fieldcraft` file size for a 300,000-point curve.\n4. Does not touch implicit-dynamic amplitude support (#1634).\n\n### Checks\n\n- Model test: 300,000-point tabular curve validation, exact interpolation/clamping, and fast lookup; refusal at `MAX_AMPLITUDE_POINTS + 1`.\n- IO CSV parser tests: comma/dot and semicolon/decimal-comma CSVs, quoted headers, BOM + CRLF, channel subset selection, and hostile CSVs (non-increasing time, `NaN`, `inf`, missing column, wrong column count, unclosed quote, invalid UTF-8) checking the reported line numbers.\n- Engine tests: `model.amplitude.import_csv` multi-channel import, `time_unit` conversion, prefix/rename/replace, hostile parameters and paths, and a 300,000-point `.fieldcraft` save/reopen round-trip measuring the saved file size.\n\nWe are taking this one: a pull request follows once its tests pass.\n",
-    "state": "open",
-    "updated_at": "2026-12-23T10:28:52Z",
-    "labels": [
-      "enhancement",
-      "area:io",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1643"
-  },
-  {
     "number": 1611,
     "title": "results.envelope: smallest and largest value over static steps, and the step that gives it",
     "body": "### Current behaviour\n\nWith one static step per load case, finding the worst case means probing every step and comparing by hand. `results.envelope` is listed as coming soon (M9).\n\n### What you need and why\n\nTo size a part loaded in many ways: the worst value, and which case gives it.\n\n### Expected behaviour\n\nA first step, numbers only, as a query:\n\n```json\n{\"command\": \"results.envelope\", \"params\": {\"steps\": [\"Lift\", \"Brake\"], \"field\": \"von_mises\", \"set\": \"fillet\"}}\n```\n\nIt replies the smallest and largest value of a nodal field over all nodes, and at each node of `nodes` or `set`, each with the step that gives it. Without `steps`, every solved static step is compared.\n\n- The field is computed in each step and then compared, so a von Mises extreme is that of one real load case, not a mix of components from several.\n- Of equal values, the first step is named. A step where a node has no value (a contact gap off the contact) is passed over.\n- Stresses are the ones `results.contour` shows. For a shell that is the top surface only.\n\nNot in this step: frames of nonlinear or explicit steps, and a contour of the envelope.\n\nWould you accept a pull request for this?\n\n### Pictures\n\nNone.\n\n### References\n\nNone: it compares existing results.\n",
@@ -626,16 +612,6 @@
     "labels": [],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1606"
-  },
-  {
-    "number": 1605,
-    "title": "ui: cancel the contour rebuild of a fatigue field in the desktop",
-    "body": "### Current behaviour\nThe desktop rebuilds a contour's values on the UI thread (`results::prepare`, called from `crates/ui-egui/src/lib.rs`). For a fatigue field (#1127) that assesses every node for every distinct cycle. The engine asks for a cancel every 2048 evaluations (`CHECK_EVERY` in `crates/engine/src/fatigue.rs`), but no `Progress` is installed for this call, so nothing can ask it to stop and the window waits. The work is bounded by `MAX_WORK` (5·10⁸ node-cycle evaluations).\n\n### Expected behaviour\nA long rebuild runs as a background job, as solves do. The window stays live, and the user can cancel it or replace it by choosing another field. A cancelled rebuild keeps the last contour or shows none, and never shows a partial one.\n\n### References\nRaised in the review of #1127 as not blocking. Part of #1033.\n\n\nFiled by an agent (Claude Code) working for Tyler-Chiriboga, as the follow-up the review of #1127 allowed.\n",
-    "state": "open",
-    "updated_at": "2026-12-22T15:33:20Z",
-    "labels": [],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1605"
   },
   {
     "number": 1600,
@@ -1229,19 +1205,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1476"
-  },
-  {
-    "number": 1475,
-    "title": "gpu: a readback can panic when the GPU is out of memory",
-    "body": "### Observed failure\n\nWhen the GPU is out of memory, reading a result back can panic instead of returning an error.\n\n`ComputeDevice::read_regions_after` (`crates/gpu/src/compute.rs`) creates its staging buffer with a plain `create_buffer`, outside any wgpu error scope. If that allocation fails, wgpu sends the error to the device's uncaptured-error handler. The compute device sets none, and wgpu's default handler panics.\n\nFound by reading the code (CodeRabbit raised it on #1467). I have not reproduced it on a GPU.\n\n### Reproduction\n\nBy inspection only. It needs a device with too little memory left for the staging buffer, which is as large as the data read back. The existing size checks only compare it with `max_buffer_size`, not with the memory free.\n\n### Expected behaviour\n\n`read_regions_after` returns a `GpuError`, as its other failures do, so the caller reports it and a direct API caller gets a `Result`. AGENTS.md: \"Never crash\", errors are `Result`. Today only the `catch_unwind` around `Session::execute` would catch the panic, as an internal error.\n\n### Investigation\n\n- Every readback goes through it: `read`, `read_after` and `read_f32` too, so `lbm-gpu`, `fv-gpu` and `mesh-gpu` are all affected.\n- `ComputeDevice::scoped` in the same file already wraps allocations in out-of-memory and validation scopes. Creating the staging buffer through it should be enough: `let staging = self.scoped(|device| device.create_buffer(…))?;`\n- `ComputeDevice::timed` creates its query set and result buffer unscoped as well, and could be fixed the same way.\n- Worth checking: what the extra scopes cost per readback, since solvers read back often.\n- `crates/gpu` changes say in their PR which real GPU they ran on.\n\n### Version and platform\n\n`develop` at 6058f82a; any platform with a GPU backend.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
-    "state": "open",
-    "updated_at": "2026-12-19T02:48:00Z",
-    "labels": [
-      "bug",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1475"
   },
   {
     "number": 1474,
@@ -1917,19 +1880,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1248"
-  },
-  {
-    "number": 1247,
-    "title": "crash reports: a lost graphics device skips frames without writing a report",
-    "body": "As noted in `docs/crash-reports.md` while updating to SolidCraft v0.52.0 (stock `egui-wgpu`), a lost graphics device (driver reset or GPU removal) is neither rebuilt nor reported:\n\n- Neither stock `egui-wgpu` nor FieldCraft attaches a `device_lost` callback on the window's `wgpu::Device`.\n- `wgpu` delivers device-lost errors only to the device-lost callback, not to the uncaptured-error handler (`crates/ui-egui/src/gpu.rs`), so nothing is surfaced on the status bar.\n- Each frame's surface texture request fails and `egui-wgpu` logs `Dropped frame with error: Validation`, freezing the last frame while the app continues running without panicking and without writing a crash report.\n\n### Suggested fix\nAttach a `set_device_lost_callback` in FieldCraft's window `WgpuSetup` / device setup so device loss is logged, surfaced to the user, and recorded for crash/diagnostic reporting (tracked from #1213).",
-    "state": "open",
-    "updated_at": "2026-12-01T09:52:41Z",
-    "labels": [
-      "bug",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1247"
   },
   {
     "number": 1240,
@@ -2904,21 +2854,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/927"
-  },
-  {
-    "number": 916,
-    "title": "Provenance in every solve.fluid reply and run directory, and `fieldcraft-cli --version --verbose`",
-    "body": "\n### Problem\n\nA long unattended run's result is often read days later, by someone who didn't start it. It may sit next to results from other builds, or from a GPU run. To reproduce or compare a result, they need to know exactly what produced it. Today:\n\n- `solve.fluid`'s reply gives `backend` and `backend_choice` (what chose the backend), but not the build, the device behind `gpu`, or the thread count actually used.\n- The build's commit is known only when the build named one (`FIELDCRAFT_BUILD_SHA`, set by packaging/env.sh and read by `crash::Build::current` in `crates/engine/src/crash.rs`). It's used in crash reports and solver-diagnostic records (#654), not in a successful reply. A plain `cargo build` records no commit.\n- The GPU adapter, driver and limits are observed while the backend is prepared (`progress::BackendDiagnostic`, filled in `crates/lbm-gpu/src/native.rs`). They reach only diagnostic records.\n- The checkpoint identity (`checkpoint::identity` in `crates/io/src/checkpoint.rs`) is computed and checked, but not reported. A reader can't tell which runs share a model and settings.\n- `fieldcraft-cli --version` prints only the package version.\n\nGPU results are deterministic per device and within a stated tolerance of the CPU. That's why the device belongs in the record. Across FieldCraft versions results may change by design, which is why the build belongs in it too.\n\n### Proposal\n\n`solve.fluid`'s reply gains a `provenance` object, and #907's `manifest.json` carries the same object:\n\n- `version`, and `commit` when the build recorded one (otherwise `null`, never a guess). A build script falls back to `git rev-parse` when `FIELDCRAFT_BUILD_SHA` isn't set and a repository is present, and records whether the tree had changes;\n- `target` (the target triple) and `profile` (debug or release), recorded at build time;\n- `rustc`, the compiler version, recorded at build time;\n- `backend`, and for the GPU the adapter, its graphics API and driver (from the existing `BackendDiagnostic`);\n- `threads`, the thread count the CPU solve ran with;\n- `checkpoint_identity`, the hex identity (for a GPU checkpoint, #912, it includes the device) when a checkpoint was used, so runs of the same model and settings can be matched.\n\n`fieldcraft-cli --version --verbose` (or a `version` subcommand with `--json`) prints the same build fields for the binary. A command (for example `app.version`) returns them to scripts and MCP.\n\nAll values are gathered at build time or from data the run already has. Nothing in the solve changes. Build-time fields come from `env!`/`option_env!` set by a build script that does no network access and stays deterministic for a given tree.\n\nOpt-in in the sense that results are untouched: the solution and stored results are byte-identical. Only the reply and the run directory gain fields.\n\n### Acceptance criteria\n\n- The reply's `provenance` is present on CPU and GPU runs, and in `manifest.json`. Its fields are documented in the command's params doc and in docs/features.md.\n- A build without `FIELDCRAFT_BUILD_SHA` and without git reports `commit: null`, and the build still succeeds (crates.io and source-archive builds).\n- `fieldcraft-cli --version --verbose` prints the fields, and a test checks its shape.\n- The build script doesn't break wasm (`cargo xtask wasm`) or reproducible packaging.\n- The stored results, and the solution's bits, are unchanged (a test compares a run's result before and after).\n\n### Out of scope\n\n- Signing or attesting results.\n- Recording the host machine's identity, user or paths. Provenance names the build and the backend, not the person or the machine.\n- Provenance for the other solvers. The same object can be added to them later.\n",
-    "state": "open",
-    "updated_at": "2026-11-12T11:16:32Z",
-    "labels": [
-      "enhancement",
-      "area:cfd",
-      "area:infra",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/916"
   },
   {
     "number": 915,
