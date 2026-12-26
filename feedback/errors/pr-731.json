@@ -1,3 +1,3 @@
 {
-  "error": "gh: No server is currently available to service your request. Sorry about that. Please try resubmitting your request and contact us if the problem persists. (HTTP 503)\n"
+  "error": "gh: API rate limit exceeded for user ID 149442. If you reach out to GitHub Support for help, please include the request ID CC9C:0D0E:1EAED86:303AAE5:6B3019B9 and timestamp 2026-12-26 19:47:06 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)\n"
 }
