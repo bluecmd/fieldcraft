@@ -1,5 +1,47 @@
 [
   {
+    "number": 1824,
+    "title": "model.check: warn about volumetric locking (fully integrated hex8 with plasticity in a nonlinear step)",
+    "body": "### Current behaviour\n\n`model.check` gives no warning for a solid section of hex8 elements with the default formulation and a plastic material in a nonlinear static step. Plastic flow keeps volume constant, so these elements can lock, and the load comes out too high.\n\nExample: a 12 in S3x5.7 bar pulled 3 in with both ends gripped, `nonlinear_geometry: true`, 1840 hex8. The hardening curve is a power law, true stress = K e^0.18, with K = 105,959 psi set so that the nominal stress peaks at 65,000 psi.\n\n| | Expected | v0.11.0 |\n|---|---|---|\n| Peak load | about 108,400 lbf (65,000 psi x 1.6676 in² meshed area) | 132,363 lbf and still rising |\n| Stress along the bar at the grip | | about 853,000 psi, where von Mises is 53,000 psi |\n\nThe von Mises stress looks reasonable, so the error is easy to miss.\n\n### What you need and why\n\nA user or an agent who runs `model.check` first should learn that this setup can overstate strength.\n\n### Expected behaviour\n\nA warning, not an error, that names the section and suggests quadratic elements, or another formulation the nonlinear solver supports for this case.\n\nI have not rerun this example with quadratic elements, so locking is my reading of the stresses above, not a confirmed comparison.\n\n### References\n\nT. J. R. Hughes, \"Generalization of selective integration procedures to anisotropic and nonlinear media\", Int. J. Numer. Methods Eng. 15 (1980) 1413-1418.\n\nWritten with an AI agent (Claude Code).\n",
+    "state": "open",
+    "updated_at": "2026-12-26T01:00:09Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1824"
+  },
+  {
+    "number": 1823,
+    "title": "solve.nonlinear: a cost estimate and a wall-clock limit",
+    "body": "### Current behaviour\n\n`solve.nonlinear` starts without saying how much work it is about to do, and has no time limit. `max_dofs`, `max_factor_entries` and `max_newton_iterations` cap size and iterations, not time.\n\nAn AI agent working over MCP solved a linear static step (198,261 dofs, 294,902,667 factor entries), then ran a nonlinear step on the same mesh with at least 10 increments. That was accepted without a warning and was still running after about an hour, when it was stopped. No result was kept.\n\n### What you need and why\n\nTo know before starting whether a nonlinear solve is minutes or hours, and to be able to bound it. This matters most for agents and scripts, which cannot see that a run is taking too long.\n\n### Expected behaviour\n\n- `estimate: true`: no solve. Replies the dofs, factor entries, memory, the increments implied by the step's settings, and the number of factorizations as a range, since Newton iterations are not known in advance. `solve.fluid` already takes `estimate`.\n- `max_seconds`: checked between increments and between iterations. When it runs out, the reply is the converged increments so far, marked as stopped by the time limit, not an error.\n- Without these parameters, nothing changes.\n\n### References\n\nRelated: #909 and #1775 (time limit for fluid runs), #1685 (cancelling a tool call over MCP). The parameter name and the reply could match #1775.\n\nIf this is wanted, I would like to work on it.\n\nWritten with an AI agent (Claude Code).\n",
+    "state": "open",
+    "updated_at": "2026-12-26T01:00:08Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1823"
+  },
+  {
+    "number": 1822,
+    "title": "mesh.hex.generate: extruding a quarter I-beam section does not finish (over 5 min; the full section takes 0.4 s)",
+    "body": "### Observed failure\n\n`mesh.hex.generate` with `method: \"extrude\"` does not finish on a one-eighth symmetry model of an S3x5.7 I-beam (quarter section, 6 in long, 10 faces). It keeps about one core busy at about 40 MB of memory, and gives no error. I don't know whether it would ever finish: the longest run was stopped after a little under 6 minutes.\n\nThe full section (22 faces, 12 in long) meshes in 0.4 s with linear elements.\n\n| Part | order | size | layers | Result |\n|---|---|---|---|---|\n| Full section | 1 | 0.3 in | 16 | 0.4 s, 1840 elements |\n| Full section | 2 | 0.3 in | 16 | 59.7 s, 7328 elements |\n| Quarter section | 1 | 0.3 in | 10 | killed at 30 s |\n| Quarter section | 2 | 0.2 in | 10 | killed at 30 s |\n| Quarter section | 2 | 0.3 in | 10 | killed at 60 s; an earlier run over MCP was stopped after nearly 6 min |\n\nThe jump from 0.4 s to 59.7 s on the full section may be the same problem or a second one.\n\n### Reproduction\n\nThe files are in this gist: https://gist.github.com/nicholasgower/38bab301d846cc532de35a3360deb1a3\n\nWith `eighth.step` beside it, run `fieldcraft-cli run repro.json --results`:\n\n```json\n[\n  {\"command\": \"geometry.open\", \"params\": {\"path\": \"eighth.step\", \"model\": \"new\"}},\n  {\"command\": \"model.units\", \"params\": {\"system\": \"in-lbf-s-psi\"}},\n  {\"command\": \"mesh.hex.generate\", \"params\": {\"body\": \"Eighth\", \"size\": 0.3, \"order\": 1, \"method\": \"extrude\", \"source\": \"F1:face:6\", \"layers\": 10}}\n]\n```\n\nFor the full section, use `beam12.step` with body `Beam`, source `F1:face:2` and 16 layers.\n\n### Expected behaviour\n\nThe quarter section is a simpler outline than the full one, so it should mesh in similar time, or be refused with an error naming what could not be meshed.\n\n### Investigation\n\n- The part itself opens and tessellates in 0.2 s (2842 triangles).\n- `mesh.tet.generate` meshes it in 17.6 s (14755 tet4).\n- I have not found the cause in the code, and have not tried a build of `develop`.\n\n### Version and platform\n\nv0.11.0, Windows 11 x64, Intel i7-13700K, 64 GB\n\nInvestigated and written with an AI agent (Claude Code).\n",
+    "state": "open",
+    "updated_at": "2026-12-26T01:00:07Z",
+    "labels": [
+      "bug",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1822"
+  },
+  {
     "number": 1810,
     "title": "Windows installer (.msi) in releases",
     "body": "### Current behaviour\n\nOn Windows, FieldCraft ships only as `fieldcraft-<v>-windows-x64.zip`. There is no Start menu entry, no entry under Settings > Apps, and `fieldcraft-cli` is not on the `PATH`.\n\n### What you need and why\n\nAn official `.msi` beside the zip, as SolidCraft ships. It gives Windows users a normal install, update and uninstall, and can be deployed silently (`msiexec /i <file> /qn`).\n\nIt would also let ArtCraft Launcher install FieldCraft on Windows if it is ever listed there: the launcher looks for `<app>-<v>-windows-x64.msi` or a `-portable.zip`, and recognises neither in today's releases.\n\n### Expected behaviour\n\n- Each release and nightly carries `fieldcraft-<v>-windows-x64.msi`, listed in `SHA256SUMS.txt`. The zip stays.\n- The in-app updater does not swap files that Windows Installer owns. It downloads and verifies the next MSI and opens it, as it does for `.deb` and `.rpm`.\n\nI have a working implementation, tested on a clean Windows runner, and will link it as a draft PR so you can judge the approach. I'm happy to change or drop it.\n\n### References\n\n- Release builds: #72\n- SolidCraft's installer: https://github.com/tangency-labs/solidcraft/blob/main/assets/platforms/windows/solidcraft.wxs",
