@@ -3168,13 +3168,16 @@
     "title": "Help wanted: refinement order of curved-wall drag for a periodic sphere array in Stokes flow (analytic reference)",
     "body": "This is a cheap study that runs on a laptop. Take a simple cubic periodic array of spheres in creeping flow (Re ≪ 1), driven by a pressure gradient or a body force. The dimensionless drag K is known analytically (Hasimoto 1959; Sangani & Acrivos 1982; Zick & Homsy 1982).\n\nKeep the solid fraction fixed and run radii R = 3, 6, 9 and 12 lattice units (15 if affordable), with a box side of about 5.33 R. Report K, the relative error, and the observed order between successive pairs.\n\n## Why it matters\n\nThe error falls with refinement, but the observed order appears to drop toward first order on finer grids. That's below the ≥ 1.5 expected of a second-order scheme. Three grids can't establish the asymptotic order; more resolutions, on independent machines, can.\n\n## Please also report\n\n- the boundary scheme;\n- how the sphere sits relative to the lattice: node- or cell-centred (the scatter over random offsets is very useful);\n- the Mach and Reynolds numbers;\n- the mass drift;\n- the force method (momentum exchange vs pressure gradient).\n\nRelated: #785, #798.\n",
     "state": "open",
-    "updated_at": "2026-12-13T01:54:45Z",
+    "updated_at": "2026-12-27T15:26:59Z",
     "labels": [
       "help wanted",
+      "claimed",
       "area:cfd",
       "needs-triage"
     ],
-    "assignees": [],
+    "assignees": [
+      "fluxxnexus"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/940"
   },
   {
@@ -3657,13 +3660,16 @@
     "title": "lbm-gpu: the throughput benchmarks fail in parallel on NVIDIA with \"the readback did not complete\"",
     "body": "### Observed failure\n\nThe `lbm-gpu` throughput benchmarks (`crates/lbm-gpu/tests/throughput.rs`, all `#[ignore]`d, so part of `cargo xtask test --heavy`) fail now and then on a real NVIDIA card when they run in parallel, the default for `cargo test`:\n\n```\nthread 'smagorinsky_cost' panicked at crates/lbm-gpu/tests/throughput.rs:312:40:\ncalled `Result::unwrap()` on an `Err` value: Backend(\"GPU: the readback did not complete\")\nthread 'cell_updates_per_second' panicked at crates/lbm-gpu/tests/throughput.rs:121:28:\ncalled `Result::unwrap()` on an `Err` value: Backend(\"GPU: the readback did not complete\")\n```\n\n`zone_throughput_and_diagnostic_cost` failed once as well (at `throughput.rs:54`, `device.advance(32).unwrap()`).\n\n### Reproduction\n\n```\nFIELDCRAFT_GPU=hardware FIELDCRAFT_REQUIRE_GPU=1 \\\n  cargo test --profile ci -p fieldcraft-lbm-gpu --test throughput -- --include-ignored\n```\n\nRepeated on the same machine, `develop` at cb97611:\n\n| | runs | failed with \"the readback did not complete\" |\n|---|---|---|\n| default test threads | 12 | 4 (1–2 tests each); one more run ended without any test result, its output was not kept |\n| `--test-threads=1` | 1 | 0 |\n| `smagorinsky_cost` alone | 2 | 0 |\n\n### Evidence\n\nNo Xid in the guest's kernel log, no PCIe/AER messages on the host, the card idle at 41 °C afterwards. `verification.rs` and the other tests of the crate pass in the same runs.\n\n### Expected behaviour\n\nThe benchmarks pass, as they do one at a time. CI runs them on lavapipe only, so it does not see this.\n\n### Investigation\n\n`verification.rs` takes a shared turn (`static TURN: Mutex<()>`, #616) since the parallel hang in #614 (NVIDIA, concurrent devices); `throughput.rs` does not, so its six benchmarks share the card. The error comes from `read` in `crates/lbm-gpu/src/native.rs`: `device.poll(PollType::Wait { .. })` returns `Ok`, but the `map_async` callback has not run yet, so `rx.try_recv()` is empty. The runs end in about 60 s, well inside `DEVICE_TIMEOUT` (120 s). I have not looked further into why the poll returns before the callback. Taking the same turn in `throughput.rs` would also keep the measured rates clean (in parallel they read 837 M cell updates/s against 1115–1686 M/s alone).\n\n### Version and platform\n\n`develop` at cb97611 (0.7.0). NVIDIA GeForce RTX 3060 Ti, NVIDIA open kernel module 615.78.08, Vulkan, power-limited to 186 W, passed through to a Fedora 44 x86_64 KVM guest (kernel 7.2.14).\n",
     "state": "open",
-    "updated_at": "2026-12-18T11:22:37Z",
+    "updated_at": "2026-12-27T15:27:40Z",
     "labels": [
       "bug",
       "help wanted",
+      "claimed",
       "area:cfd"
     ],
-    "assignees": [],
+    "assignees": [
+      "fluxxnexus"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/800"
   },
   {
