@@ -1467,19 +1467,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1446"
   },
   {
-    "number": 1439,
-    "title": "unnecessary mut in crates\\ui-egui\\src\\files.rs",
-    "body": "### Observed failure\n\nWith latest develop branch I get this compiler warning:\n\nCompiling fieldcraft-ui-egui v0.9.1 (D:\\SolidCraftGit\\fieldcraft\\crates\\ui-egui)\nwarning: variable does not need to be mutable\n   --> crates\\ui-egui\\src\\files.rs:188:9\n    |\n188 |     let mut out = vec![deck()];\n    |         ----^^^\n    |         |\n    |         help: remove this `mut`\n    |\n    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `fieldcraft-ui-egui` (lib) generated 1 warning (run `cargo fix --lib -p fieldcraft-ui-egui` to apply 1 suggestion)\n\n### Reproduction\n\n- run\ncargo build --release -p fieldcraft -p fieldcraft-cli\n\nunder Windows 11 with Rust 1.99.1\n\n### Version and platform\n\n0.9.1, Windows 11",
-    "state": "open",
-    "updated_at": "2026-12-25T10:08:46Z",
-    "labels": [
-      "bug",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1439"
-  },
-  {
     "number": 1420,
     "title": "results: one chunked results store (Zarr v3) for every analysis kind, replay, restart and editing",
     "body": "Every analysis kind gets one results format: replayable, restartable from saved steps, editable and chunked, with control over compression and sparsity.\n\n## Decision (owner, 2026-12-06)\n- **Format:** Zarr v3 on disk, read and written by our own pure-Rust implementation of the subset we use, in `fieldcraft-io`. We do not link `zarrs`.\n- **Where results live:** small results are packed inside the `.fieldcraft`. Large or streamed runs go in a folder `<stem>.results/` beside the model.\n- **Default encoding:** lossless (byte shuffle, then zstd, then crc32c). Lossy precision (`single`, `keepbits`) only when the user asks for it, and recorded in the array.\n- **Old results:** every model keeps opening. The encoding current at the switch (MCRSLT14 or the next) stays readable for good, guarded by fixtures. Older encodings keep today's rule: the model opens without results.\n- **Scope:** `results.bin` is replaced for every analysis kind.\n- **ParaView:** XDMF export now. VTKHDF only after a trial of a pure-Rust HDF5 writer.\n- **Folder behaviour:** a streamed solve writes each frame to the folder as it goes. Deleting from the folder is immediate.\n- **Conformance:** fixture files written by zarr-python are committed and read by our reader in the tests.\n\n## Layers\nL0 containers, L1 store, L2 chunk codecs, L3 arrays, L4 results layout and commit protocol, L5 one schema per analysis kind.\n\n## Pieces\n- **P0–P4:** codec measurement, store, codecs, arrays, layout.\n- **P5:** a schema for each analysis kind.\n- **P6:** the packed container (format `fieldcraft/7`).\n- **P7:** the folder beside the model, with streamed FV and lattice frames.\n- **P8:** restart.\n- **P9:** edit commands.\n- **P10:** output controls.\n- **P11:** export to other tools.\n- **P12:** documentation.\n- **P13:** sharding.\n\nThe flowviz `FCFRAMES` sidecar is replaced by this.\n",
