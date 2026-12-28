@@ -1,5 +1,18 @@
 [
   {
+    "number": 2011,
+    "title": "Results panel: probing a node widens the panel past its card, cutting off the legend fields and values",
+    "body": "### Current behaviour\n\nOnce a node is probed, the Results panel's content becomes wider than its card, so every row's right end is cut off. That includes the Legend max and min fields (\"0.56776 mm\" shows as \"0.56776 mn\"), the scale, and the probe's stress components (\"-2.274, 0.6138, 0.0289\" with the last digit gone). Before the probe, the same panel fits.\n\n![clipped](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/results-probe-clipped.png)\n\nThe cause: the probe's values are drawn as panel rows (`kit::row`). The panel's rows share one name column, so the probe's long names (\"S xy, xz, yz [MPa]\", \"S xx, yy, zz [MPa]\") widen that column for the whole panel. Every value then starts about 27 points further right, past the card's edge.\n\nTo reproduce: solve any static step, show a contour, and click a node (or `ui.probe`).\n\n### Expected behaviour\n\nThe panel keeps its width, and the probe's values are readable in full.\n\nI have a small fix ready (each probe value under its name, at the panel's full width) and will open it as a draft PR.\n\n_AI-assisted: found in an ease-of-use walkthrough with Claude Code, on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-28T23:42:22Z",
+    "labels": [
+      "area:ui",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2011"
+  },
+  {
     "number": 2008,
     "title": "Check Geometry: the findings table squeezes eight raw columns into the panel, so nothing in it can be read",
     "body": "### Current behaviour\n\nAfter Check Geometry runs, its panel lists the findings in the generic reply table: eight raw columns (`at`, `body`, `edge`, `faces`, `kind`, `limit`, `other_body`, `value`) squeezed into the side panel. Every cell is cut to a few characters (\"0, …\", \"Br…\", \"F1:…\", \"sh…\", \"1…\"), so you can't read what was found, how small it is or where it is without the console. The status line also reads \"2 short edge, 1 sliver face against size 4.38748 mm\".\n\nCheck Geometry is usually the first thing an engineer runs on an imported part, so this is the first panel they read.\n\nTo reproduce, open an imported L-bracket with a 0.5 mm chamfer and run Check (Geometry › Inspect › Check) at its default size. It finds 2 short edges and 1 sliver face, as above.\n\n### Expected behaviour\n\nEach finding reads in words, with its measure and the limit in the display units, such as \"Short edge · 0.707 mm · 1.32 mm\". A click on it picks the edge or face in the viewport, as Propose Defeaturing's rows already do. The status line says \"2 short edges\".\n\nI have a small fix ready (a dedicated list for `geometry.check`, and plurals in its summary) and will open it as a draft PR.\n\n_AI-assisted: found in an ease-of-use walkthrough with Claude Code, on behalf of @Wookie1974._\n",
