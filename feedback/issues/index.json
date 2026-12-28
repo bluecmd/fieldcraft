@@ -1,5 +1,18 @@
 [
   {
+    "number": 1987,
+    "title": "mesh.quality: a shell mesh reads valid 0 while the summary says all valid",
+    "body": "### Current behaviour\n\nOn a shell mesh, `mesh.quality` (and `mesh.verify`) replies `\"valid\": 0` while its `summary` says \"N elements, all valid\". Validity (det J > 0 everywhere) is certified for solids only (`QualityReport::valid` counts \"Solids proven valid\"), so the shells are neither counted valid nor listed invalid. A script that reads `valid` sees no valid element, and a person who reads the summary sees nothing wrong. The Mesh Quality reply in the app shows \"Valid 0\" for the same mesh.\n\nFound while checking shell meshes of typical parts: any `mesh.shell` result followed by `mesh.quality` shows it.\n\n### Expected behaviour\n\nThe reply says how many measured elements have no certified validity (the shells), and the summary doesn't call them valid. `valid` keeps its meaning (solids proven valid), so existing scripts keep working.\n\nI have a small fix ready (an `uncertified` count, an honest summary, the params doc, and a \"Not certified\" row in the app), as a draft PR.\n\n_AI-assisted: found and written up with Claude Code on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-28T16:49:44Z",
+    "labels": [
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1987"
+  },
+  {
     "number": 1986,
     "title": "mesh: Track partition ownership explicitly for saved mesh plans",
     "body": "## Problem\n\nSaved mesh plans identify their previously generated partitions solely through the naming convention `<plan-name>-cut<number>`.\n\n`plan_cut_names()` in `crates/engine/src/cmd/plan.rs` searches all model partitions without verifying their ownership or associated bodies.\n\nConsequently, reapplying a mesh plan can remove independently created partitions, potentially clearing unrelated meshes.\n\n## Example\n\n1. Create and apply a mesh plan named `One` to Box.1.\n2. Manually create a partition named `One-cut99` on Box.2.\n3. Mesh the resulting cells of Box.2.\n4. Reapply plan `One`.\n\nThe manually created partition matches the plan's naming convention and can be removed during execution.\n\n## Expected behavior\n\n- Reapplying a plan replaces only partitions belonging to that plan.\n- Manually created partitions remain independent, regardless of their names.\n- Naming collisions produce a clear error when necessary.\n- Existing model files remain readable, with conservative handling where ownership cannot be established.\n\n## Acceptance criteria\n\n- [ ] Track plan-generated partition ownership explicitly.\n- [ ] Preserve unrelated partitions and meshes when reapplying a plan.\n- [ ] Cover both same-body and cross-body naming collisions with regression tests.\n- [ ] Verify ownership survives save, reopen, undo and redo.\n\n## Context\n\nIdentified during review of #1924. The underlying behavior predates that PR and affects direct plan application as well as automatic remeshing.\n",
