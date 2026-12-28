@@ -1,5 +1,30 @@
 [
   {
+    "number": 1932,
+    "title": "frequency: with lumped mass, shells with an offset converge to frequencies several per cent too low",
+    "body": "## Observed\n\nWith `\"mass\": \"lumped\"`, the natural frequencies of a shell depend on the section's `offset`, and refining the mesh does not remove the difference. The offset only says where the nodes lie in the thickness, so a free plate must have the same frequencies for every offset. The consistent mass, which is the default, gets this right.\n\nA free strip 10 × 1, E = 10⁶, ν = 0, ρ = 1, quad4, n × 2 elements. Bending modes 1 and 2 in Hz, `develop` 816c2382:\n\n| t | n | consistent, offset 0 and 0.5 | lumped, offset 0 | lumped, offset 0.5 |\n|---|---|---|---|---|\n| 0.5 | 20 | 5.117 / 14.052 | 5.066 / 13.745 | 4.919 / 12.990 |\n| 0.5 | 40 | 5.103 / 13.906 | 5.090 / 13.828 | 4.942 / 12.995 |\n| 0.5 | 80 | 5.099 / 13.869 | 5.096 / 13.850 | **4.948 / 12.995** |\n| 0.1 | 80 | 1.0278 / 5.556 | 1.0272 / 5.542 | 1.0259 / 5.517 |\n\nAt t/L = 0.05 the offset strip converges to frequencies 3 % and 6 % too low. At t/L = 0.01 the difference is 0.1 % and 0.5 %. tri3 behaves the same.\n\n## Cause\n\n`Shell::lumped_mass` in `crates/fem/src/shell.rs` keeps the rotary inertia ρ (t³/12 + t e²) about the offset nodes but drops the coupling ρ t e between translation and rotation, which the consistent mass has. The mid-surface then seems to move by e θ on top of the nodes' motion without the cross term, so rotation carries too much inertia.\n\n## Fix\n\nAdd each node's coupling, −m [a]ₓ with a = e e₃ the arm from the node to the mid-surface. The implicit solvers already take lumped matrices that are not diagonal: a beam's rotary inertia and a point mass with products of inertia are such. Without an offset nothing changes, and the explicit solver keeps its own diagonal mass. I have started on this and will open a pull request.\n\n_AI-assisted: Claude found and measured this, and drafted the issue._\n",
+    "state": "open",
+    "updated_at": "2026-12-28T09:43:24Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1932"
+  },
+  {
+    "number": 1931,
+    "title": "hydrostatic_pressure: faces the liquid's surface crosses get the wrong force, down to none at all in shallow water",
+    "body": "## Observed\n\nA `hydrostatic_pressure` is wrong on faces that the liquid's surface crosses, and nothing says so. With one element over the height and shallow water, the load is zero.\n\nA wall 1 m × 1 m, water ρ g = 10 000 N/m³ up to the height h. Exact force: ρ g h² / 2. `applied_total` on `develop` 816c2382:\n\n| Faces over the height | h | hex8, hex20, wedge6 | tet4, tet10 | Exact |\n|---|---|---|---|---|\n| 1 | 0.1 | **0 N (−100 %)** | 9.3 N (−81 %) | 50 N |\n| 1 | 0.3 | 520 N (+16 %) | 508 N (+13 %) | 450 N |\n| 1 | 0.5 | 1076 N (−14 %) | 1182 N (−5 %) | 1250 N |\n| 1 | 0.9 | 4000 N (−1.2 %) | 4009 N (−1.0 %) | 4050 N |\n| 4 | 0.55 | 1515 N (+0.2 %) | 1514 N (+0.1 %) | 1512.5 N |\n\nThe error is confined to the crossed faces, so it is small on a wall with many faces under water. It is large for shallow water in a coarse tank, where those faces carry most of the load.\n\n## Cause\n\n`hydrostatic_values` in `crates/model/src/assembly_loads.rs` integrates p = ρ g max(0, h₀ − x·n̂) with the ordinary face rule. The rule is exact for polynomials, and this pressure has a kink at the surface. If the wet part lies below the lowest Gauss points, the face gets no load at all. The module notes and `linear-static.md` say that a crossed face is integrated \"only approximately, converging as the mesh is refined\", but the reply gives no hint of it.\n\n## Fix\n\nIntegrate a crossed face over its wet part only: cut it along the surface and use the degree-4 triangle rule on the pieces. That is exact on flat triangles and parallelograms, linear and quadratic, because the pressure is linear there. Faces wholly above or below the surface keep today's rule and results. I have started on this and will open a pull request.\n\n_AI-assisted: Claude found and measured this, and drafted the issue._\n",
+    "state": "open",
+    "updated_at": "2026-12-28T09:43:22Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1931"
+  },
+  {
     "number": 1928,
     "title": "Can'T select multiple sections while deleting",
     "body": "### Observed failure\n\n<img width=\"1376\" height=\"858\" alt=\"image\" src=\"https://github.com/user-attachments/assets/ee6b4343-5e69-4fef-9b00-19b3cdeb9c32\" />\n\n\nWe have 2 sections. FB3 and FB4. To delete them quickly, I want to click on one, then use ctrl click others to highlight multiple entries - or shift click to an entry to include everything.\n\nThat is not possible. \n\n### Reproduction\n\nOpen supplied file, and try to delete multiple items in the tree view quickly using ctrl or shift click.\n\n\n### Evidence\n\n[airframe_update_bulkhead test_solid.fc.zip](https://github.com/user-attachments/files/36904066/airframe_update_bulkhead.test_solid.fc.zip)\n\n### Expected behaviour\n\nI should be able to use ctrl and shift click as expected in Linux\n\n### Investigation\n\n_No response_\n\n### Version and platform\n\nv0.11.0 (37c7908905), linux x86_64",
