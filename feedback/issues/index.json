@@ -943,23 +943,11 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1779"
   },
   {
-    "number": 1759,
-    "title": "Forms: going back to Size after choosing another sizing option should allow the automatic size again",
-    "body": "Follow-up to #1547 and #1548 (raised by CodeRabbit in review).\n\nIn a form with an exactly-one-of row, such as Line Mesh's \"Size by\", an untouched form runs with an empty Size and uses the default size. After choosing Divisions and going back to Size, the same empty field blocks Run with \"Give the size.\" (`one_of_waits`, `crates/ui-egui/src/form.rs`). There is no way back to the automatic size without closing the form.\n\n**Wanted:** an option whose empty field already means something, such as the default size, does not make Run wait. The other options still do. Every form with such a row is affected, so the fix belongs in the shared form code, with a test beside `a_chosen_option_waits_for_its_value`.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
-    "state": "open",
-    "updated_at": "2026-12-25T07:47:21Z",
-    "labels": [
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1759"
-  },
-  {
     "number": 1758,
     "title": "mesh.line.generate: record which sets and sections it made, and don't reuse deleted node labels",
     "body": "Follow-up to #1543 (raised by CodeRabbit in review on #1548). Both gaps need a record in the model, so they are not part of that stack.\n\n**1. The command can take a user's section for its own.** `generated` (`crates/engine/src/cmd/line_mesh.rs`) decides that a set and a beam section belong to `mesh.line.generate` from their name and contents. If a user makes a set `Rail` holding only member `Rail`'s edge, and a beam section `Rail` on it, a later rod mesh removes that section and a beam mesh replaces its profile.\n\n**2. A deleted node label can be used again.** Mesh an edge with `beam3`, put its highest-numbered middle node in a node set, and mesh the edge again with `beam2`. The middle nodes are deleted. If they were the highest labels, a later mesh can give the same label to a node elsewhere, and the set then holds that node.\n\n**Wanted:**\n- The model records which sets and sections the command made, and only those are replaced or removed.\n- A label that was deleted is not handed out again (a high-water mark that survives deletion), or the sets that name it are marked stale (#1599).\n- A regression test for each example.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
-    "state": "open",
-    "updated_at": "2026-12-25T07:47:19Z",
+    "state": "closed",
+    "updated_at": "2026-12-28T02:01:05Z",
     "labels": [
       "area:mesh",
       "needs-triage"
@@ -1702,20 +1690,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1526"
-  },
-  {
-    "number": 1523,
-    "title": "GUI does not allow assigning faces to finite-volume fluid region boundaries",
-    "body": "### Observed failure\n\nWhen defining boundary conditions for a finite-volume fluid region through the GUI, selected geometry faces cannot be assigned to the boundary condition. The Faces field appears empty, even when a face is selected in the viewport, and the OK button remains disabled.\n\nThe issue occurs in both Edit Fluid Region and the standalone Region Boundary dialog.\n\n\n\n### Reproduction\n\n1. Import a solid geometry representing a fluid volume.\n2. Generate a Hex8 volume mesh.\n3. Create a fluid material and a Fluid Region.\n4. Select an inlet or outlet geometry face in the viewport.\n5. Open the Region Boundary dialog.\n6. Select the fluid region and define an Inflow or Outflow condition.\n7. Observe that the selected face cannot be assigned and the OK button remains disabled.\n\n### Evidence\n\n<img width=\"2048\" height=\"1088\" alt=\"image\" src=\"https://github.com/user-attachments/assets/800050d9-4534-4a97-bbba-7d0ba3c27ef1\" />\n\n### Expected behaviour\n\nThe selected geometry faces should be assignable to the boundary condition through the GUI, allowing the user to confirm the operation without using the CLI.\n\n### Investigation\n\nI was able to assign the inflow and outflow boundary conditions successfully through the CLI using model.fluid_region.boundary with explicit body and face identifiers. This suggests that the issue is related to the GUI rather than the geometry, mesh or command itself.\n\n### Version and platform\n\nFieldCraft v0.10.1-nightly.20261211.308.1 Windows x64 Intel Core i7-8665U Intel UHD Graphics 620",
-    "state": "open",
-    "updated_at": "2026-12-24T16:29:16Z",
-    "labels": [
-      "bug",
-      "area:cfd",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1523"
   },
   {
     "number": 1521,
@@ -2790,19 +2764,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1182"
   },
   {
-    "number": 1177,
-    "title": "Allow wireframe display for individual body meshes",
-    "body": "## Current behavior\n\nThe viewport's **Visual Style → Wireframe** setting applies to the whole view.\n\n## Requested behavior\n\nLet me display an individual body mesh as a wireframe while the other bodies stay shaded. Draw only the selected mesh's element edges so I can see the features or meshes behind it.\n",
-    "state": "open",
-    "updated_at": "2026-12-23T02:05:46Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1177"
-  },
-  {
     "number": 1175,
     "title": "mesh: pinhole-block's octree mesh fails at SolidCraft e41debf (regression from the #1152 repin)",
     "body": "#1152 repins SolidCraft from v0.42.0 to e41debf. At the new pin, the corpus part pinhole-block's octree stage changes on macOS from ok (71,691 hexes) to \"meshing failed\", and the fixture was re-blessed with that result. Find the cause: which SolidCraft tessellation change (the uncapped boundary residuals from #18432, or the hole/`DirExpr` changes) moves the surface the octree mesher reads. Fix it forward, and restore the ok baseline. Also confirm or refute the Bracket.12 `F5:bore:side:0#1`/`#2` face-name swap noted on #1152.",
@@ -2814,19 +2775,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1175"
-  },
-  {
-    "number": 1172,
-    "title": "Generate conforming Tet4 meshes across shared material interfaces",
-    "body": "## Current behavior\n\nWhen two CAD bodies meet at a material interface, `mesh.tet.generate` meshes each body independently. In a multi-material STEP assembly tested with the FieldCraft 0.8.1 mesher, the two sides covered the same physical area but used different triangles. A node merge joined some coincident vertices and still left one-sided interface faces. The material volumes and surface areas were correct, so those checks alone missed the disconnected domains.\n\n## Requested behavior\n\nSupport a conforming Tet4 mesh across selected material interfaces. A user should be able to mesh one body at its desired resolution, then mesh its neighbor against the existing surface triangulation. This also applies when one region surrounds several inclusions or the bodies have different target sizes. The same workflow should be available from the UI and through engine commands.\n\n## Acceptance check\n\n1. Create two touching solids with separate material regions. Mesh the first with Tet4, then mesh the second with a different target size, using their shared face as the interface.\n2. Check that each interface triangle has the same three node IDs on both sides and exactly two incident tetrahedra, one from each material. Exterior triangles have one incident tetrahedron. Preserve both material regions and the interface name.\n3. Check that the first mesh is preserved when its interface is requested as fixed. If the mesher cannot honor the interface, report the affected bodies and face before committing the new mesh.\n4. Repeat with a solid inside a surrounding region. Verify connectivity by face incidence after saving and reopening the model.\n\nRelated work on matching divisions across structured partition cuts is tracked in #288.\n",
-    "state": "open",
-    "updated_at": "2026-12-02T07:48:31Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1172"
   },
   {
     "number": 1166,
