@@ -705,7 +705,7 @@
     "title": "mesh.shell: curved and partly overlapping faces of touching bodies are still meshed apart",
     "body": "### Current behaviour\n\nWith #1854, `mesh.shell` meshes two bodies' flat faces that cover each other whole once and gives both that mesh. Two cases are left out by its design, and still get a mesh for each body:\n\n- **Curved faces that touch**, such as a pin in its hole. The bodies' triangles lie up to a chordal tolerance from the surface on either side, so the test used for flat faces does not hold.\n- **Flat faces that overlap in part**, such as a small block on a large plate.\n\nAn edge both triangulations have by chance can then still pass for a curve inside a face. This is read from the code; I have not made a model that shows it.\n\n### What you need and why\n\nShells of touching bodies should be the same on both sides wherever they touch, so they can be joined node for node and look like one mesh.\n\n### Expected behaviour\n\n- Faces on the same analytic surface with the same boundary are one mesh, as flat ones are.\n- For a partial overlap, the smaller face's outline is imprinted on the larger one, and the common part is then a pair as above.\n- Tests: a pin in a bored block, and a small block on a plate.\n\nDepends on #1854.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
     "state": "open",
-    "updated_at": "2026-12-26T08:31:44Z",
+    "updated_at": "2026-12-28T12:47:46Z",
     "labels": [
       "enhancement",
       "area:mesh",
