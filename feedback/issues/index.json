@@ -1,5 +1,17 @@
 [
   {
+    "number": 1955,
+    "title": "results: support moments and point supports missing from the reaction sums, beams shown with zero stress, pictures in bare pascals",
+    "body": "Four readouts show something other than the solved values. The solver's own results are right in all four.\n\n**1. `results.reactions` leaves out the moments a support carries itself.** It sums (x − about) × R and not the reaction moments at held rotations of shells and beams. A beam 1000 mm long, clamped at x = 0, with (3000, 200, −500) N and a twist of 70 000 N·mm at its tip:\n\n| Moment at the clamp, about the clamp (N·mm) | X | Y | Z |\n|---|---:|---:|---:|\n| Statics, and the solver's nodal result | −70 000 | −500 000 | −200 000 |\n| `results.reactions` | 0 | 0 | 0 |\n\nThe results panel and the CSV export show the same zeros.\n\n**2. `results.reactions` leaves out supports held at a reference point.** A block held by a remote displacement alone, loaded with (100, 0, −300) N, gives a total of 0. The panel then warns that \"Reactions and applied loads differ by 300 N\", although `solve.static` has the right reaction.\n\n**3. Beams show a stress of 0 and an infinite factor of safety.** They have section forces and no stress at their nodes, and the zeros in that place are shown as values: von Mises 0 MPa everywhere, `max_von_mises` 0, and a factor of safety of \"infinity\". The beam above has about 170 MPa at its root.\n\n**4. Pictures report their contour range in pascals, without a unit.** `fieldcraft-cli snapshot` and the MCP `screenshot` give `\"value\": 311181254.38` for a model shown in MPa, where `results.contour` gives 311.18 and \"MPa\".\n\nA related gap I have not touched: with springs to the ground, the total leaves out what they carry, so the panel's balance check should warn there too.\n\nWhat I found right: all six stress components, the principal and von Mises stresses, the factor of safety, probes, paths and the CSV and VTU exports, on a block with a known general stress state.\n\n_AI-assisted: Claude ran the checks and drafted this issue._\n",
+    "state": "open",
+    "updated_at": "2026-12-28T14:20:26Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1955"
+  },
+  {
     "number": 1952,
     "title": "decks: a pressure on a pyramid does not name its face in Nastran's PLOAD4",
     "body": "A pressure on a pyramid's face is written to Nastran decks in a form that does not name the face.\n\n`PLOAD4` names the loaded face of a solid by corner grids. By [Altair's public reference of this bulk entry](https://help.altair.com/hwsolvers/os/topics/solvers/os/pload4_bulk_r.htm) (comment 7 and the G3 field):\n\n| Face of a pyramid | The entry needs | The writer gives |\n|---|---|---|\n| triangle | G1 and G3: the two ends of its edge on the square base, ordered about the inward normal | G1 alone |\n| square base | G1 alone | G1 and the opposite corner as G3 |\n\nA base corner lies on two of the four triangles, so G1 alone cannot tell which one is loaded. I have not run a deck, so I cannot say whether a solver stops with an error or loads another face.\n\nPyramids join hexahedra to tetrahedra, so a loaded surface on a mixed mesh can have them. The per-element test covers tet, wedge and hex faces, not pyramids. Tetrahedra, wedges and hexahedra follow the reference.\n\n_AI-assisted: Claude found this by comparing the writer with the reference, and drafted the issue._\n",
