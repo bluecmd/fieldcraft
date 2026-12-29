@@ -1,5 +1,18 @@
 [
   {
+    "number": 2121,
+    "title": "Results panel: the Show row cuts the \"Loads & BCs\" switch to \"Loads & ...\"",
+    "body": "## Observed\nIn the Results workspace with a contour shown and loads in the model, the Results panel's **Show** row holds two switches, Max/Min and Loads & BCs. At the panel's usual width (window 1500 × 940) the second label is cut to \"Loads & ...\" (right-hand panel, below Animate):\n\n![before](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/results-show-before.png)\n\n## Expected\nBoth labels read in full. PR follows: each switch on its own row under the one Show label.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-29T13:56:03Z",
+    "labels": [
+      "area:ui",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2121"
+  },
+  {
     "number": 2110,
     "title": "Forms: a support's rotations are labelled mm, and the corners of Mesh Block cannot be read",
     "body": "Two forms in the app show their numbers wrongly or not at all. Both were found while typing worked examples into it.\n\n**1. Rotations of a support are labelled mm.** In New Boundary Condition with type Displacement, the fields UR1, UR2 and UR3 show the unit mm (or in). They are read in radians. Someone who prescribes a rotation can take the number for a length.\n\n**2. The corners of a block cannot be read.** In Mesh Block, a corner's X, Y and Z cells are so narrow that only the unit and a sliver of the first digit show. You cannot check what you typed.\n\n![Both forms](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/block-form.png)\n\n**Fix.** Give each number of a vector its own unit. Let a list of points take the form's whole width under its label, with the units in the column heads. The same goes for the other lists of points (planar meshes, probe points, fan curves). Pull request follows.\n\n_Found and written with AI assistance (Claude), working for Wookie1974._\n",
@@ -211,7 +224,7 @@
     "title": "verification: check temperature between nodes and boundary flux on a manufactured heat problem",
     "body": "### Current behaviour\n\nThe [thermal tests](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/crates/solver/tests/thermal.rs#L67-L137) cover steady conduction and generation with convection. A separate exact-field check would catch a misleading success in a nodal temperature comparison. On v0.11.0, Debian 13 x86_64, my worst nodal error was below 10⁻⁹ K even on two elements.\n\n### What you need and why\n\nA heat flux used in a subsequent calculation can still be inaccurate at a wall. I want a regression that fails when only the nodal temperatures are right.\n\n### Expected behaviour\n\nUse a small solver test with a manufactured steady solution. Take a 60 × 20 × 10 mm insulated-sided prism with both ends held at 20 °C, constant k = 30 W/(m K) and ξ = x/L. Prescribe T* = 20 + 80ξ(1−ξ) °C. Its source −kT*″ is 4/3 mW/mm³. Derive the target independently of the element load vector.\n\nFor N × 1 × 1 uniform Hex8 elements check nodal error, the RMS temperature error integrated over the domain, recovered flux at the left wall, and the two heat reactions separately. Three Gauss points along X integrate the squared interpolation error exactly here.\n\n### Acceptance check\n\n| N | My RMS error (K) | Left flux (mW/mm²) |\n|---:|---:|---:|\n| 2 | 3.651484 | −20 |\n| 4 | 0.912871 | −30 |\n| 8 | 0.228218 | −35 |\n| 16 | 0.057054 | −37.5 |\n\nThe RMS reference is 80/(√30 N²) K. The exact left flux is −40 mW/mm². The measured wall error halves while the temperature error quarters. Each end removes 8 W. With the opposite source at N = 8 the centre falls to 0 °C. An overall balance still holds but the original target must fail. Keep the error orders specific to this one-dimensional patch.\n\n### References\n\nPart of #1792. [Conduction equation](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/docs/manual/structural/heat-transfer.md#conduction), [verification policy](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/docs/verification.md), [Navah and Nadarajah, method and error norms](https://arxiv.org/abs/1712.09478). This is a proposed test, independent of the static mesh study in #1652.\n\n🤖 Generated with ChatGPT Codex",
     "state": "open",
-    "updated_at": "2026-12-29T07:15:26Z",
+    "updated_at": "2026-12-29T13:49:33Z",
     "labels": [
       "enhancement",
       "needs-triage"
