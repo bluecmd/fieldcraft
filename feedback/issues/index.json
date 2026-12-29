@@ -1152,7 +1152,7 @@
     "title": "results: a shell's largest von Mises stress misses the underside (30 reported, 90 real)",
     "body": "## What happens\n\nA shell's nodal stress is its top surface's only ([linear-static.md](https://github.com/tangency-labs/fieldcraft/blob/develop/docs/manual/structural/linear-static.md), \"Stress recovery\"). The summary numbers built on it therefore depend on which way the shell's normal points. When the underside carries more, they report too little stress, and the solver's result carries no warning about it.\n\nA flat strip, 4 × 1 × 0.1, E = 1e6, ν = 0.3, four quad4 shells, held at one end and loaded at the other by a pull of 3 and a bending moment of 0.1. By hand: 30 from the pull, ±60 from bending, so 90 on one surface and −30 on the other.\n\n| Moment | Element stress, bottom | Element stress, top | Exact largest | Largest nodal von Mises |\n|---|---|---|---|---|\n| +0.1 | −29.4 | 89.4 | 90 | 90.0 |\n| −0.1 | 89.4 | −29.4 | 90 | **30.1** |\n\n(The element stresses are at one corner of the second element.) Both cases are the same part under mirrored loads. The second reports a third of the real stress.\n\n## What reads it\n\nFrom the code on `develop` (816c2382):\n\n- `max_von_mises` in the static and nonlinear static solve replies, and in the probe\n- the `von_mises`, principal stress and `safety_factor` contours. The safety factor above would read three times too high.\n- the VTK export\n\n`results.probe` on an element does give `bottom`, `middle` and `top`, and a fatigue assessment warns that the other surface is not assessed. #1747 adds a `results.safety_factor` command that reads all the surfaces. #1670 (`results.envelope`) documents that it reads the top only.\n\n## Possible fixes\n\n1. Take the largest over the bottom, middle and top surfaces for `max_von_mises`, and say which surface it is on. The contours could then get a surface choice later.\n2. At least add a warning to the solve reply, as fatigue has, when a section is a shell.\n\nI would do 1 for the solve replies and 2 for the contours. It changes what a documented number means, so I would like a maintainer's word before I open a PR.\n\n_AI-assisted: Claude ran the check and drafted this issue._\n",
     "state": "open",
-    "updated_at": "2026-12-28T10:41:42Z",
+    "updated_at": "2026-12-29T13:26:15Z",
     "labels": [
       "needs-triage"
     ],
@@ -2959,7 +2959,7 @@
     "title": "The quad shell mesher turns a quadrilateral over (crank hex20 cross-section, shell-perforated-plate)",
     "body": "Since the design-system merge (#1465) the quad shell mesher fails with \"a quadrilateral shell element turned over against its face\".\n\n- Test: `sample::tests::hex20_extrudes_the_crank_with_tangent_root_arcs` (crates/engine/src/sample.rs). Error: \"Extrude: meshing failed: cross-section region 4: meshing failed: a quadrilateral shell element turned over against its face at (10.4222, -48.3427, 0)\".\n- Corpus part `shell-perforated-plate`: its quad4 stage has failed (`error: mesh.shell failed`) since it was added in dbb53a530, before #1465. Check whether it is the same cause.\n\nThe test is renamed `known_failure_*` and skipped by the heavy and release runs until this is fixed.\n",
     "state": "open",
-    "updated_at": "2026-12-28T13:09:44Z",
+    "updated_at": "2026-12-29T13:28:34Z",
     "labels": [
       "bug",
       "area:mesh",
@@ -4568,13 +4568,16 @@
     "title": "Help wanted: external-flow drag benchmarks (sphere Re 100, Schäfer–Turek cylinder 2D-2, cylinder Re 3900)",
     "body": "Please contribute independent refinement studies of three cases:\n\n1. **Steady sphere at Re = 100.** Compare Cd with Johnson & Patel (1999), Cd ≈ 1.09. We see Cd about 3% high.\n2. **Schäfer & Turek (1996) 2D-2.** The maximum Cd must lie in [3.22, 3.24] and St in [0.295, 0.305]; please also report the maximum Cl. We're slightly above the Cd band.\n3. **Cylinder at Re = 3900 (LES).** Compare the mean Cd, the recirculation length and St with Parnaudeau et al. (2008), Kravchenko & Moin (2000) and Lourenço & Shih. Our coarse refinement is not monotone.\n\nFor each case, please report:\n- 3 or more resolutions (cells per diameter);\n- the domain size and blockage;\n- the inlet and outlet types;\n- the Mach number;\n- the force method;\n- the averaging window;\n- the commit and inputs.\n\nOne-factor sweeps (blockage, Mach, outlet type, wall placement) are the most valuable, because they separate geometric, compressibility, boundary-condition and averaging causes.\n\nRelated: #785, #787, #792, #798.\n",
     "state": "open",
-    "updated_at": "2026-12-27T15:33:59Z",
+    "updated_at": "2026-12-29T13:30:27Z",
     "labels": [
       "help wanted",
+      "claimed",
       "area:cfd",
       "needs-triage"
     ],
-    "assignees": [],
+    "assignees": [
+      "fluxxnexus"
+    ],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/939"
   },
   {
