@@ -1,5 +1,31 @@
 [
   {
+    "number": 2110,
+    "title": "Forms: a support's rotations are labelled mm, and the corners of Mesh Block cannot be read",
+    "body": "Two forms in the app show their numbers wrongly or not at all. Both were found while typing worked examples into it.\n\n**1. Rotations of a support are labelled mm.** In New Boundary Condition with type Displacement, the fields UR1, UR2 and UR3 show the unit mm (or in). They are read in radians. Someone who prescribes a rotation can take the number for a length.\n\n**2. The corners of a block cannot be read.** In Mesh Block, a corner's X, Y and Z cells are so narrow that only the unit and a sliver of the first digit show. You cannot check what you typed.\n\n![Both forms](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/block-form.png)\n\n**Fix.** Give each number of a vector its own unit. Let a list of points take the form's whole width under its label, with the units in the column heads. The same goes for the other lists of points (planar meshes, probe points, fan curves). Pull request follows.\n\n_Found and written with AI assistance (Claude), working for Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-29T11:47:31Z",
+    "labels": [
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2110"
+  },
+  {
+    "number": 2108,
+    "title": "mesh.hex.octree: say when elements under 0.1 scaled Jacobian are left",
+    "body": "## Observed\n`mesh.hex.octree` on a cross-drilled stepped shaft (our own part: Ø20 × 40, Ø30 × 40 and Ø20 × 30 on one axis, with a Ø6 hole across at z = 60; default size) gives 67 968 valid hex8. 83 of them have a scaled Jacobian under 0.1, and the worst is 1.1e-4, near (0.44, −10.70, 16.57) mm on the Ø20 shank. The mesher's rebuilds (3 attempts) keep the best mesh, but the reply shows this only as `min_scaled_jacobian`, and nothing warns.\n\n`mesh.node.relax` does not cure it here. The guarded mode around the worst element brings it to 0.0020. The strong mode on the whole body then runs 9 minutes without raising the minimum.\n\n## Proposal\nCount the elements left under the octree's own rebuild threshold (`RETRY_BELOW`, 0.1) in the report (`poor_elements`), and add a warning per body to the reply's `warnings`: how many, the worst and where (in display units), and what to try (a smaller size, Tet, or a structured hex mesh). The mesh itself is unchanged.\n\nA PR follows. Raising those elements themselves is a separate question for the octree's boundary layers.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-29T11:46:37Z",
+    "labels": [
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2108"
+  },
+  {
     "number": 2106,
     "title": "New Load: gravity on the whole model and temperature fields cannot be created in the app (Create stays grey)",
     "body": "**What users see wrong.** In the app, New Load cannot create a gravity load on the whole model. The Region field says \"the whole model\", but the form says \"Click the region in the view, or choose a set.\" and Create stays grey. The way round is to make a set of all elements first.\n\nThe same line blocks:\n\n- a **centrifugal** load on the whole model,\n- a **temperature field**, even with a set chosen, because the form looks for the set in another field than the one it shows,\n- a **dipole** and a **plane wave**, which have no region at all, so nothing can unblock them.\n\n![New Load with gravity on the whole model and Create greyed out](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/gravity-form-before.png)\n\nScripts and the command line are not affected. The first release with it is v0.11.0.\n\n**Fix.** Let the chosen type's own fields decide: a target, a set, or none; and wait for a set only where the type requires one. Pull request follows.\n\n_Found while typing worked examples into the app, with AI assistance (Claude), working for Wookie1974._\n",
