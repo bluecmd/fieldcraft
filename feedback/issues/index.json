@@ -1,5 +1,41 @@
 [
   {
+    "number": 2015,
+    "title": "Renaming a body or a face does not reach an interior's openings and walls",
+    "body": "`geometry.interior` (#1813) keeps the names of the body, of the faces over its openings and of the wall. When the design is changed so that one of them is renamed, the interior still has the old name and has to be made again.\n\nWanted: the same treatment as for sets, merges and partitions, which follow a rename.\n\nFound by CodeRabbit on #1813.",
+    "state": "open",
+    "updated_at": "2026-12-29T00:33:55Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2015"
+  },
+  {
+    "number": 2014,
+    "title": "Mapped shell: relax the equal counts on an arc before leaving a face unmapped",
+    "body": "`mesh.shell` with `mapped` asks for equal counts on arcs that carry on from one face to the next. When these preferences cannot be met together with the faces' own balances, a face that could be balanced without them is left to the free method.\n\nWanted: drop the arc preferences of such a face first, and the face itself only when it cannot be balanced without them. It changes counts across the meshing corpus, so it needs a corpus run of its own.\n\nFound by CodeRabbit on #1854 (`crates/mesh/src/shell/mapped.rs`).",
+    "state": "open",
+    "updated_at": "2026-12-29T00:33:54Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2014"
+  },
+  {
+    "number": 2013,
+    "title": "Translucent fills are blended in stored order, not by depth",
+    "body": "Both renderers (`crates/render/src/raster.rs`, `crates/gpu/src/view.rs`) blend `Scene::fills` in the order they are stored. Where two overlap and differ in colour, the colour shown depends on that order and not on which is nearer. It shows on a far-field pattern with several bands (#1836); datum planes and the picking sphere have one colour each, so it goes unnoticed there.\n\nWanted: fills drawn back to front for the camera, the same way in the CPU and the GPU picture, without uploading the whole scene again at every camera move.\n\nFound by CodeRabbit on #1836.",
+    "state": "open",
+    "updated_at": "2026-12-29T00:33:51Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2013"
+  },
+  {
     "number": 2011,
     "title": "Results panel: probing a node widens the panel past its card, cutting off the legend fields and values",
     "body": "### Current behaviour\n\nOnce a node is probed, the Results panel's content becomes wider than its card, so every row's right end is cut off. That includes the Legend max and min fields (\"0.56776 mm\" shows as \"0.56776 mn\"), the scale, and the probe's stress components (\"-2.274, 0.6138, 0.0289\" with the last digit gone). Before the probe, the same panel fits.\n\n![clipped](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/results-probe-clipped.png)\n\nThe cause: the probe's values are drawn as panel rows (`kit::row`). The panel's rows share one name column, so the probe's long names (\"S xy, xz, yz [MPa]\", \"S xx, yy, zz [MPa]\") widen that column for the whole panel. Every value then starts about 27 points further right, past the card's edge.\n\nTo reproduce: solve any static step, show a contour, and click a node (or `ui.probe`).\n\n### Expected behaviour\n\nThe panel keeps its width, and the probe's values are readable in full.\n\nI have a small fix ready (each probe value under its name, at the panel's full width) and will open it as a draft PR.\n\n_AI-assisted: found in an ease-of-use walkthrough with Claude Code, on behalf of @Wookie1974._\n",
