@@ -1,5 +1,17 @@
 [
   {
+    "number": 2106,
+    "title": "New Load: gravity on the whole model and temperature fields cannot be created in the app (Create stays grey)",
+    "body": "**What users see wrong.** In the app, New Load cannot create a gravity load on the whole model. The Region field says \"the whole model\", but the form says \"Click the region in the view, or choose a set.\" and Create stays grey. The way round is to make a set of all elements first.\n\nThe same line blocks:\n\n- a **centrifugal** load on the whole model,\n- a **temperature field**, even with a set chosen, because the form looks for the set in another field than the one it shows,\n- a **dipole** and a **plane wave**, which have no region at all, so nothing can unblock them.\n\n![New Load with gravity on the whole model and Create greyed out](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/gravity-form-before.png)\n\nScripts and the command line are not affected. The first release with it is v0.11.0.\n\n**Fix.** Let the chosen type's own fields decide: a target, a set, or none; and wait for a set only where the type requires one. Pull request follows.\n\n_Found while typing worked examples into the app, with AI assistance (Claude), working for Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-29T11:33:56Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2106"
+  },
+  {
     "number": 2104,
     "title": "results.fatigue: a shell's life is read at its top surface only (59,000 times too long in a bent strip)",
     "body": "**What users see wrong.** A fatigue assessment reads a shell at its top surface only. When the other surface carries the larger stress, the reported life is far too long. `results.fatigue` says in a warning that the other surface is not assessed, but the contour, the probe and the path plot show the number without it.\n\n**Example.** The strip of #1937: 40 × 10 × 1 mm, four quad4 shells, pulled to 30 MPa and bent to ±60 MPa, so one surface carries 90 MPa and the other −30 MPa. Fully reversed, σ_f′ = 1000 MPa, b = −0.1:\n\n| Bending | Largest stress, by hand | Life by hand | Life reported |\n|---|---|---|---|\n| tension on the top | 90 MPa | 1.43·10¹⁰ cycles | 1.43·10¹⁰ |\n| tension on the bottom | 90 MPa | 1.43·10¹⁰ cycles | 8.5·10¹⁴ |\n\nIt is the same part under mirrored loads. The second life is 59,000 times too long.\n\n**Proposal.** Assess both surfaces at every node of a shell and keep the worse one, as it is done now where two materials meet. The replies name the governing `surface`. Shells whose normals are opposed are averaged side by side, as in #1940. No solve is needed and the result files keep their format.\n\nThis is the fatigue part of #1937, which is about `max_von_mises` and the contours. Unlike there, no documented number has to change its meaning: the warning already says that the other surface is missing.\n\n_Found and written with AI assistance (Claude), working for Wookie1974._\n",
