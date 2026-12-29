@@ -1,5 +1,30 @@
 [
   {
+    "number": 2083,
+    "title": "Axisymmetric models: reactions show a moment that does not exist, and a false \"loads and reactions differ\" warning",
+    "body": "**What users see wrong.** In an axisymmetric model:\n\n1. **A moment that does not exist.** `results.reactions` gives the ring's supports a bending moment. A ring 10 to 20 mm in radius, pressed axially with 10 MPa and held at its foot, reports `moment: [0, 0, 146607.66]` N·mm. The force is spread evenly round the circumference, so its moment is zero.\n2. **A false warning.** Any radial load gives \"loads and reactions differ by 2.174e3 (relative 3.5e-1)\" from `solve.static` and \"Reactions and applied loads differ by …\" in the panel. The example is the same ring with 10 MPa in the bore, its foot fixed. The radial forces of a body of revolution do not balance as a sum: hoop stress carries the rest. The result itself is right.\n\n**Fix.** Check the balance along the axis only (and the torques, with twist, as today). Give a ring no moment but the torque about its axis, and say in the reply that X is the radial force summed round the circumference, not a net force.\n\n_Found and written with AI assistance (Claude), working for Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-29T09:31:37Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2083"
+  },
+  {
+    "number": 2082,
+    "title": "results.reactions: moments after large deflections use the undeformed positions",
+    "body": "**What users see wrong.** After a step with large deflections, the moments in `results.reactions` (and in the results panel and the CSV) are taken with the undeformed positions of the nodes, while the forces are those of the deformed part. Where a support or a pushed face has moved, its moment is wrong, and the total no longer balances.\n\n**Example.** A steel cantilever 100 × 10 × 20 mm, its tip pushed down by 40 mm (`nonlinear_static`, nonlinear geometry, hex20). Nothing else loads it, so all supports together must give no moment. Moments about the root's corner, N·mm:\n\n| | M_y |\n|---|---|\n| root | −20,270,133 |\n| tip | +31,069,406 |\n| total | +10,799,273 (should be 0) |\n\nThe tip has moved along the beam's shortening and down, so its arm is not the undeformed one.\n\n**Fix.** In a step with nonlinear geometry, take each node, reference point and spring at its position in that increment. Steps without nonlinear geometry keep the undeformed positions, which is where their equilibrium holds.\n\n_Found and written with AI assistance (Claude), working for Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-29T09:31:36Z",
+    "labels": [
+      "area:ui",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2082"
+  },
+  {
     "number": 2072,
     "title": "mesh.hex.generate: a keyed shaft fails to extrude (a sliver cross-section region whose loop crosses itself)",
     "body": "## What happens\n\nA shaft with a keyway, one of the most common machine parts, gets no hex mesh from `mesh.hex.generate`, although it extrudes along its axis.\n\n```json\n[\n  {\"command\": \"solid.cylinder\", \"params\": {\"base\": [0, 0, 0], \"radius\": 15, \"height\": 60, \"body_name\": \"Shaft\"}},\n  {\"command\": \"solid.box\", \"params\": {\"corner\": [-2.5, 12, 20], \"length\": 5, \"width\": 4, \"height\": 20, \"body_name\": \"Key\"}},\n  {\"command\": \"solid.combine\", \"params\": {\"target\": \"Shaft\", \"tools\": [\"Key\"], \"operation\": \"cut\"}}\n]\n```\n\n`mesh.hex.generate {\"order\": 1}` (develop 816c2382):\n\n> extrude: meshing failed: cross-section region 0: invalid input: boundary edges cross, touch or overlap: loop 0 point 20–loop 0 point 21 and loop 0 point 23–loop 0 point 24\n\nThe failing region is a sliver about 0.02 × 0.16 mm, around (6.16, 14.70) in the section's own frame. Its loop of three sides, as the extrude hands it to the shell mesher:\n\n```\n0:(6.1591,14.7680) 1:(6.1508,14.7680) 2:(6.1426,14.7680) 3:(6.1587,14.7707) 4:(6.1587,14.7707) 5:(6.1593,14.7666) … 16:(6.1829,14.6232) 17:(6.1724,14.6094) 18:(6.1836,14.6189) 19:(6.1806,14.6372) … 31:(6.1600,14.7626)\n```\n\nTwo of its sides run almost on top of each other (points 5–16 and 18–31), so it looks like a region the imprint of the keyway's walls into the cross-section leaves between two nearly coincident curves, not a real region of the part. The same failure happens at any size.\n\n## Related\n\n- A stepped shaft (Ø20 / Ø30 / Ø20) with the same keyway in the Ø30 step fails on develop at its default size and at 2 and 4 mm (a triangle turns over in cross-section region 2). With the open #1556 + #1557 it meshes at every size tried (8768 hex at the default size). The plain shaft above fails with those too.\n- Found in a round of hex meshing on typical parts (flange with hub, stepped shafts, ribbed and bossed housings, filleted bracket). The rest meshed in hex. A cross-drilled shaft is a multi-direction part (#1265).\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
