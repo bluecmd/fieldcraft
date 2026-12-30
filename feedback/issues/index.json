@@ -1,10 +1,23 @@
 [
   {
+    "number": 2282,
+    "title": "midsurface: a step in wall thickness leaves the two sheets 1 mm apart, so the shell model is two loose pieces",
+    "body": "**What happens.** A plate whose thickness steps from 4 to 6 mm (one solid, bottom face flat) goes through `geometry.midsurface` and `mesh.shell`, and comes out as two loose pieces. The two walls' midsurfaces are 1 mm apart at the step (z = 2 and z = 3), and nothing joins them:\n- `mesh.shell` warns about \"slots: free edges along … each beside another, where faces were meant to meet and do not\".\n- A static solve then refuses the model: \"the stiffness is singular … a part not connected to the rest\".\n\n**Smallest case** (develop 816c2382), a cantilever along x:\n```json\n[{\"command\": \"solid.box\", \"params\": {\"corner\": [0,0,0], \"length\": 200, \"width\": 100, \"height\": 4, \"body_name\": \"Part\"}},\n {\"command\": \"solid.box\", \"params\": {\"corner\": [100,0,4], \"length\": 100, \"width\": 100, \"height\": 2, \"operation\": \"join\", \"targets\": [\"Part\"]}}]\n```\nthen `geometry.midsurface {\"name\": \"Mid\", \"body\": \"Part\"}` and `mesh.shell {\"size\": 6, \"kind\": \"quad4\", \"body\": \"Part/Mid\"}`. The mesh has two connected pieces, one per thickness.\n\n**Expected.** One connected shell model, which is how a stepped plate is usually idealised. Two ways would do: a short connecting strip across the step, or both sheets on one reference plane (the flat bottom face) with the shell sections' offsets. If neither is wanted, Midsurface should refuse or warn that the walls do not meet, before the mesh is made.\n\n**Related:** solidcraft#38602 (a channel with an offset step in one flange gives incomplete sheets). Found with a census of 14 thin-walled parts taken from STEP to quad shells, where this was the one part that fell apart at a thickness change.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-30T16:49:29Z",
+    "labels": [
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2282"
+  },
+  {
     "number": 2280,
     "title": "geometry.midsurface: a stiffened plate's base plate is left out without a warning (default thickness limit from the clear walls only)",
     "body": "**What happens.** A plate 5 mm thick with two T stiffeners 4 mm thick (web 4 × 40, flange 40 × 4, all one solid), taken through `geometry.midsurface` with no `max_thickness`: the surface body has the stiffeners only. The 5 mm plate is not in it. The reply's `area` is 49,200 mm² where the part's midsurface is about 109,500 mm², and the mesh falls apart into the two stiffeners. Nothing warns. The plate's faces appear only in `uncovered`, with reason `out_of_range`.\n\n**Why.** Without `max_thickness`, the limit comes from the body's clear walls (here 4.5 mm, `geometry.midsurface.propose` reports it). The plate's faces are not a clear wall, because the stiffeners split its top face. So its 5 mm gap is over the limit, and the wall is dropped. With `\"max_thickness\": 5.5` the plate is built, area 109,500 mm².\n\n**To reproduce** (develop 816c2382):\n```json\n[{\"command\": \"solid.box\", \"params\": {\"corner\": [0,0,0], \"length\": 300, \"width\": 200, \"height\": 5, \"body_name\": \"Panel\"}},\n {\"command\": \"solid.box\", \"params\": {\"corner\": [0,58,5], \"length\": 300, \"width\": 4, \"height\": 40, \"operation\": \"join\", \"targets\": [\"Panel\"]}},\n {\"command\": \"solid.box\", \"params\": {\"corner\": [0,40,45], \"length\": 300, \"width\": 40, \"height\": 4, \"operation\": \"join\", \"targets\": [\"Panel\"]}},\n {\"command\": \"solid.box\", \"params\": {\"corner\": [0,138,5], \"length\": 300, \"width\": 4, \"height\": 40, \"operation\": \"join\", \"targets\": [\"Panel\"]}},\n {\"command\": \"solid.box\", \"params\": {\"corner\": [0,120,45], \"length\": 300, \"width\": 40, \"height\": 4, \"operation\": \"join\", \"targets\": [\"Panel\"]}}]\n```\nthen `geometry.midsurface {\"name\": \"Mid\", \"body\": \"Panel\"}`.\n\n**A fix to discuss.** As a first step, the reply could warn when the default limit leaves out faces. The warning would name the faces and the thickness that takes the nearest one in. I have that on a fork branch with a test ([`Wookie1974:claude/midsurface-thick-wall`](https://github.com/Wookie1974/fieldcraft/tree/claude/midsurface-thick-wall)). Whether the default limit itself should also count walls that are not clear is the maintainers' call.\n\nFound with a census of 14 thin-walled parts taken from STEP to quad shells. 9 reach one connected mesh with the right thickness. This is the only result that was silently wrong.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
     "state": "open",
-    "updated_at": "2026-12-30T16:38:06Z",
+    "updated_at": "2026-12-30T16:48:49Z",
     "labels": [
       "area:mesh",
       "needs-triage"
