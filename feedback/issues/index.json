@@ -1,5 +1,55 @@
 [
   {
+    "number": 2294,
+    "title": "Compare the preload retained by each bolt after successive tightening operations",
+    "body": "### Current behaviour\n\n#882 proposes force control, adjustment and locking of a pretension section. #1784 assesses a bolt from its applied loads and preload assumptions.\n\nFor a multi-bolt joint, tightening the next bolt can unload one already locked. The force achieved at installation can therefore differ from the force retained before service.\n\n### Expected behaviour\n\nOnce pretension controls are available, report a table of actual section forces after each accepted tightening and locking operation.\n\nPreserve each target, achieved adjustment, retained force and change since locking. Show the final preload imbalance and its resultant moment about a chosen point.\n\n### Independent acceptance case\n\nTwo bolts at x = −20 and +20 mm, each with stiffness 200 kN/mm, compress a shared member of stiffness 800 kN/mm through a rigid plate guided against rotation.\n\nTighten the left bolt to 20 kN and lock its adjustment at 0.125 mm. Tightening the right bolt to 20 kN gives a common member compression of 0.045 mm.\n\n- Final forces are 16 and 20 kN.\n- Reversing the sequence gives 20 and 16 kN.\n- Both sequences total 36 kN. Their imbalance moments have opposite signs and magnitude 80 N·m.\n- Tightening simultaneously to 20 kN each gives 40 kN total and zero imbalance.\n- Tightening the first bolt to 24 kN and the second to 20 kN leaves 20 kN in each.\n\nThe guided plate and shared compliance are assumptions of this analytical fixture.\n\nDepends on #882. Complements #1784 and #1864. Part of #1792.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T20:24:45Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2294"
+  },
+  {
+    "number": 2293,
+    "title": "Keep irreversible sliding history when a frictional joint sticks again",
+    "body": "### Current behaviour\n\nThe nonlinear contact result on develop 816c238 stores slip over the last increment. A joint can slide during a temperature excursion and stick again before the final frame.\n\n#2274 proposes warning when every closed node slips. A joint can also retain local irreversible movement after the warning condition disappears.\n\n### Expected behaviour\n\nFor a supported friction formulation, expose accumulated irreversible sliding distance, signed residual sliding where a fixed tangent direction is meaningful, and the first sliding increment.\n\nCarry the history through continued steps. Exclude rejected Newton trials and cutbacks. Do not count the predecessor's final state twice at frame zero.\n\nDistinguish reversible tangential compliance from irreversible motion. If the required history was not retained, report that explicitly.\n\n### Independent acceptance case\n\nUse a one-dimensional elastic slider with tangential stiffness 100 kN/mm, a parallel spring of 20 kN/mm and external shear of 2 kN.\n\nFor displacement u and irreversible slip s in mm, the balance is `2 = 20u + T`, with `T = 100(u − s)` in kN subject to the friction limit. The friction limit falls from 2.08 to 1.28 kN and returns to 2.08 kN while shear is held.\n\n- Before sliding, displacement is 0.0166667 mm.\n- At the lower limit, displacement is 0.036 mm and irreversible slip is 0.0232 mm.\n- After restoring the limit, the interface sticks with the previous slip retained.\n- Removing shear leaves 0.0193333 mm displacement.\n- Applying shear only after the limit is restored leaves zero irreversible slip.\n\nThis is a reduced analytical model for the history semantics. The slider stiffness is a test input, independent of the solver’s internal penalty settings.\n\nSee #1322, #189, #2168 and #2274. Part of #1792.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T20:24:44Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2293"
+  },
+  {
+    "number": 2292,
+    "title": "Report the force, moment and load distribution transmitted through a frictional contact pair",
+    "body": "### Current behaviour\n\nOn develop 816c238, nonlinear contact results retain the force vector, summed normal force and nodal contact fields. #1799 adds closed area. #1644 and #1699 cover section cuts and ties.\n\nFor a clamped joint, I also need the moment transmitted by a contact pair and how much of its load is carried by slipping regions.\n\n### Expected behaviour\n\nFor one solved contact pair and selected nonlinear frame, return the force and moment on a named side about a specified origin. For a planar interface, include the pressure centre when defined.\n\nReport supported area in stick and slip and the normal force carried by each. Use the actual integration support and preserve the distinction between the physical resultant and the sum of local normal components.\n\n### Independent acceptance case\n\nTwo contact patches centred at x = −20 and +20 mm, y = z = 0, with areas 100 and 300 mm².\n\nThe forces on the chosen side are (0,−0.4,2) and (0, −0.6,8) kN. Use a friction coefficient of 0.2. Supply a sliding state on the first patch and a sticking state on the second. Being at the friction limit alone does not establish sliding.\n\n- Resultant (0, −1,10) kN.\n- Moment (0, −120, −4) N·m about the origin.\n- Moment (0, −20,6) N·m about x = 10 mm.\n- Pressure centre x = 12 mm.\n- Slipping area 25%, carrying 20% of the normal force.\n\nCheck reversing sides, subdivision and zero normal load. Do not infer area fractions from node counts.\n\nThese are analytical regression inputs. See #1784, #1799 and #2274. Part of #1792.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T20:24:39Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2292"
+  },
+  {
+    "number": 2291,
+    "title": "Estimate the signed change in bolt preload from grip stiffness and differential thermal expansion",
+    "body": "### Current behaviour\n\nThe draft in #1864 accepts a preload loss and gain in force units. It also accepts a joint stiffness ratio. Users still need to derive these inputs outside FieldCraft.\n\n### Expected behaviour\n\nProvide a separate, read-only calculation for a concentric elastic bolt and clamped members. Accept effective lengths, areas, elastic moduli, expansion coefficients and temperature changes for the bolt and each member in series.\n\nReport the two stiffnesses, stiffness ratio, free differential expansion, signed preload change and remaining clamp force. Show the assumptions and identify when the closed-joint model ceases to apply.\n\nKeep the entered service losses distinguishable from the calculated thermal contribution so it cannot be counted twice.\n\n### Independent acceptance case\n\nUse a 50 mm bolt with area 50 mm², E = 200000 MPa and thermal expansion coefficient 12e-6/K.\n\nUse a 50 mm grip with area 400 mm², E = 100000 MPa and thermal expansion coefficient 22e-6/K.\n\nInitial preload 20 kN. The stiffnesses are 200 and 800 kN/mm. Their series stiffness is 160 kN/mm. While the joint is closed, multiply this stiffness by the free expansion of the grip minus that of the bolt.\n\n- Heating both by 50 K adds 4 kN.\n- Heating the bolt alone by 50 K removes 4.8 kN.\n- Heating the members alone by 50 K adds 8.8 kN.\n- Cooling both by 50 K leaves 16 kN. With a concentric 22 kN separating load at the outer plates, the joint opens and the bolt carries 22 kN.\n\nThese are analytical spring-model fixtures.\n\nSource review of develop 816c238 and #1864 at 7655b2f. Complementary to #1784 and #882. Part of #1792.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T20:24:35Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2291"
+  },
+  {
     "number": 2289,
     "title": "mesh.tet.generate: a 0.1 mm gap or 0.2 mm overlap between two bodies is joined without a word at one element size and left apart at the next",
     "body": "### What happens\n\n`mesh.tet.generate` (automatic mode) joins two bodies' faces that lie within twice the tessellation tolerance of each other. That tolerance is a thousandth of the size of the bodies meshed, so a real gap or overlap of up to about that size is joined too, as if the faces touched. Whether it is joined depends on the element size, and the reply says nothing either way.\n\nSmallest case (develop 816c2382), a plate and a block (`size` 4 checked both built natively and taken through STEP; `size` 3 through STEP):\n\n```json\n[\n  {\"command\": \"solid.box\", \"params\": {\"corner\": [0, 0, 0], \"length\": 100, \"width\": 60, \"height\": 10, \"body_name\": \"Base\"}},\n  {\"command\": \"solid.box\", \"params\": {\"corner\": [40, 0, 10.1], \"length\": 20, \"width\": 60, \"height\": 40, \"body_name\": \"Block\"}}\n]\n```\n\n| Block | `size` 4 | `size` 3 (and 2.7, 3.3) |\n|---|---|---|\n| on the plate (z = 10) | joined | joined |\n| 0.1 mm above (z = 10.1) | **joined**, no warning: the plate's nodes on the shared face move up 0.1 mm to meet the block | left apart: the solve is refused (\"the stiffness is singular\") |\n| 0.2 mm into it (z = 9.8) | **joined**, no warning: the overlap is meshed twice | left apart: the solve is refused |\n\nSo a gap that should stay open (a clearance) can be closed silently, and an overlap counts twice in stiffness and mass, at one element size and not the next. `geometry.check` does not find the gap either (#2028).\n\n### Expected\n\nThe reply says when faces it joined were not touching: how far apart they really were (or how far they reach into each other), and that the join closed it. Whether to close a gap or keep it open stays the user's decision.\n\nA small pull request follows that measures each joined pair on the faces' exact surfaces and adds `gap` or `overlap` to the interface, with a warning. It changes no mesh.\n\nFound in a clean-up census of imported assemblies (12 small assemblies with the usual problems). The same reach was the cause of #2049 for `mesh.cells` (PR #2050).\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
