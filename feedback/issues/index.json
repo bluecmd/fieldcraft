@@ -1,5 +1,55 @@
 [
   {
+    "number": 2302,
+    "title": "Fatigue: continue rainflow counting across consecutive history segments",
+    "body": "### What I need\n\nA single measured load history can arrive in several files or successive acquisition intervals. Closing the remaining half cycles at every file boundary changes the fatigue assessment.\n\nSee the [current counting routine](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/crates/fem/src/fatigue.rs#L124-L199). Preserve a pending extremum even if the split falls on a monotone ramp.\n\n### Expected behaviour\n\nAllow consecutive raw history segments to form one assessment. Preserve unresolved reversals and their source indices between segments. Finalize residual half cycles only when the history ends.\n\nDistinguish a continuous history, independent blocks and a repeating block. Report gaps, duplicate boundary samples and inconsistent ordering before joining segments.\n\n### Proposed analytical check\n\nUse factors [0, 1, 2, 1, 0], split into [0, 1] and [1, 2, 1, 0] with a shared boundary sample.\n\nUse a 100 MPa reference stress, Basquin coefficient 1,000 MPa, exponent −1/3, no mean correction and no endurance limit.\n\nThe single-pass continuous history gives Miner damage 0.002. Its two half cycles each have a stress amplitude of 100 MPa. Independently closing both segments gives 0.00125, from two half cycles at 50 MPa and one at 100 MPa. Here the damage per full cycle is `2 × (amplitude / 1000 MPa)³`.\n\nEvery valid split of the continuous history must reproduce 0.002 and retain the original sample references.\n\nSee #1886, #1900, #2102, #1033 and #1792.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T21:02:40Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2302"
+  },
+  {
+    "number": 2301,
+    "title": "Strength checks: compare an intact and a damaged structure under the same reload protocol",
+    "body": "### What I need\n\nAfter an impact I want to quantify how much load the surviving structure can carry under a specified repeatable proof test.\n\nThe [static solver](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/crates/solver/src/nonlinear.rs#L1611) must first support the required history, or the comparison must use a compatible procedure. The result is a response at the specified travel. It does not establish an ultimate collapse load.\n\n### Expected behaviour\n\nApply the same declared reload protocol to an intact reference and a compatible equilibrated damaged state. Record supports, loading direction, displacement reference and the selected response criterion.\n\nCompare initial stiffness and reaction at the first crossing of a specified displacement. Report retained response and the surviving load paths.\n\nMark incomplete runs and unreached criteria explicitly. Solver nonconvergence alone must not establish a failure load.\n\n### Proposed analytical check\n\nFrom a common stress-free reference, use three parallel elastic links of 1,000 N/mm each. Remove one link and reduce the unloading stiffness of another by 25%.\n\nAt 0.1 mm travel the intact response is 300 N and the surviving response is 175 N, or 58.3333%.\n\nA damage law retaining full stiffness before failure instead gives 200 N. A 190 N requirement distinguishes the two cases.\n\nSee #1890, #2246, #1760, #2285, #1783 and #1792.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T21:02:33Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2301"
+  },
+  {
+    "number": 2300,
+    "title": "Explicit dynamics: report momentum and energy changes at a load-event boundary",
+    "body": "### What I need\n\nWhen starting a new event from an earlier explicit result, I need to distinguish inherited motion from a deliberate velocity replacement or constraint change.\n\nThe [explicit integrator](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/crates/explicit/src/integrate.rs#L1053-L1072) and the continuation in #2136 provide the starting point. This request is for an auditable event boundary, separate from ordinary time integration.\n\n### Expected behaviour\n\nReport the velocities immediately before and after the imposed change at the same physical time, momentum change and kinetic energy change at the boundary. Identify the affected sets and distinguish imposed changes from subsequent physical work.\n\nKeep the velocity time convention and effective masses explicit. Avoid counting inherited energy or contact dissipation twice.\n\n### Proposed analytical check\n\nFor a 2 kg mass, an incoming half-step velocity of 0.9 m/s, previous increment 0.02 s and acceleration 10 m/s² give a boundary velocity of 1 m/s.\n\nWith a new increment of 0.01 s and acceleration −4 m/s², the outgoing half-step velocity is 0.98 m/s.\n\nIn two separate trials, replacing the original full-step velocity by −1 m/s changes momentum by −4 N·s while kinetic energy stays unchanged. Replacing it by −2 m/s changes momentum by −6 N·s and adds 3 J.\n\nSee #1890, #2136, #1739, #2179 and #1792.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T21:02:29Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2300"
+  },
+  {
+    "number": 2299,
+    "title": "Explicit dynamics: settle a damaged structure before a static residual-load check",
+    "body": "### What I need\n\nAfter an impact I want to let the surviving structure settle under specified supports and loads before checking its remaining capacity.\n\n[The current static solver](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/crates/solver/src/nonlinear.rs#L1611) warns about unsupported damage and erosion. Settling alone cannot make such a material state compatible. Keep the static transfer blocked until the destination can represent all required history.\n\n### Expected behaviour\n\nProvide an optional settling step that preserves material history, failed elements and compatible contact history. Keep its source result unchanged.\n\nReport free-degree-of-freedom force residuals, motion and contact changes over a declared time window. Account separately for physical dissipation and artificial damping. Refuse the static handoff when equilibrium cannot be established within the limits.\n\n### Proposed analytical check\n\nConnect two 1 kg masses by a 200 N/m spring. Start at axial displacements of −5 mm and +5 mm from equilibrium with zero velocities.\n\nTotal force, momentum and kinetic energy are zero. The individual forces are ±2 N and stored energy is 0.01 J. This state must fail the equilibrium check.\n\nSettling to the unloaded rest state using artificial damping must account for the 0.01 J removed.\n\nRelated to #1890, #2136, #1889 and #1792.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T21:02:25Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2299"
+  },
+  {
     "number": 2298,
     "title": "Evaluate a group of measurement residuals with shared uncertainty sources",
     "body": "### Current behaviour\n\nThe test-data branch for #1786 reports calculated minus measured divided by each reading's uncertainty. The discussion already identifies shared calibration errors as important.\n\nTwo groups can have identical individual residual magnitudes and very different agreement with the stated uncertainty model.\n\n### Independent example\n\nTwo strain readings share an additive zero offset with standard uncertainty 3 µm/m. Each also has independent standard uncertainty 1 µm/m.\n\nTheir covariance matrix is [[10,9],[9,10]] in squared microstrain.\n\nFor residuals [+3,+3] and [+3,−3], both individual normalized magnitudes are 3/sqrt(10).\n\nThe joint quadratic residual rᵀ V⁻¹ r is 18/19 for the first group and 18 for the second.\n\n### Expected behaviour\n\nAllow a bounded group of observations to declare shared uncertainty contributions or a covariance matrix with units and provenance.\n\nReport the joint residual statistic, the included channels and numerical rank alongside the original differences. Distinguish standard uncertainty from expanded uncertainty with a stated coverage factor.\n\nReject inconsistent units and invalid covariance matrices. For a singular model, identify residual components outside its supported subspace. Keep unknown correlation explicit.\n\nLeave the engineering decision to the user.\n\nThese are analytical acceptance cases for the [proposed comparison workflow](https://github.com/Wookie1974/fieldcraft/tree/c74b13d35c51712a7b138e6314160f496160ab63), reviewed alongside `develop` at `816c238`.\n\nExtends the uncertainty example in #1786. Related to #2288. Part of #1792.\n\n🤖 Generated with ChatGPT Codex",
@@ -2216,7 +2266,7 @@
     "title": "explicit dynamics: retain prior material damage and failed elements for a second load event",
     "body": "### Current behaviour\n\nThe [explicit dynamics guide](https://github.com/tangency-labs/fieldcraft/blob/e0652cf6600aae9d15968ca96b55195b5d4fd43e/docs/manual/structural/explicit-dynamics.md#L259-L276) describes Johnson–Cook damage and element erosion within a run. #653 concerns restarting the same calculation. #1322 carries supported nonlinear static history. I could not find a documented way to start a new impact from the damaged state of the first one.\n\n### What you need and why\n\nI want to simulate a first impact, unload and apply a second impact with different loads. A zero stress after unloading need not mean virgin material. I also need to tell whether a later static residual strength check is valid.\n\n### Expected behaviour\n\nStart with compatible explicit steps on the same mesh and constitutive model. Keep the end geometry, velocity with its time convention, stress, plastic strain, hardening, damage per integration point, temperature where used and the active element mask. Preserve relevant contact history or refuse the transition. Show inherited, deliberately reset and unsupported quantities before solving. A later static residual strength step must only consume a compatible equilibrated state. Do not equate Miner usage with constitutive damage, or silently reset lost variables after remeshing.\n\n### A small check\n\nCompare one uninterrupted two-pulse run with two steps split at a converged output. For a synthetic material point with constant failure strain 0.2 and plastic strain increments totalling 0.12 then 0.10, the first pulse gives D = 0.6. Failure occurs after another 0.08 of plastic strain in the second pulse. Check that failed elements stay inactive, and compare the energy balance, surviving reactions and deformation against the uninterrupted run. A changed material law or missing state must stop the transfer.\n\n### References\n\nRelated to #653, #1420, #1279 and #1881. The [initial field mapping](https://github.com/tangency-labs/fieldcraft/blob/e0652cf6600aae9d15968ca96b55195b5d4fd43e/crates/engine/src/cmd/initial.rs#L1-L9) describes stress or temperature transfer, which does not reconstruct the full material history.\n\nRelated to #1792. Based on a [source review at e0652cf](https://github.com/tangency-labs/fieldcraft/tree/e0652cf6600aae9d15968ca96b55195b5d4fd43e). The check above is a proposed acceptance test.\n\n🤖 Generated with ChatGPT Codex",
     "state": "open",
-    "updated_at": "2026-12-27T10:32:59Z",
+    "updated_at": "2026-12-30T21:02:34Z",
     "labels": [
       "enhancement",
       "area:solver",
