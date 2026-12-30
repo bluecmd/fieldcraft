@@ -1,5 +1,19 @@
 [
   {
+    "number": 2220,
+    "title": "Incompatible modes are refused for a hex mesh with a few wedges or pyramids in it",
+    "body": "### Current behaviour\n\nA solid section with `\"formulation\": {\"incompatible_modes\": true}` is refused when a single element in it is not a `hex8`:\n\n> incompatible modes apply to hex8 elements only, not elements 45757, … and 151 more (in a solid section)\n\nAn extruded pipe Ø40 × 4 mm on a flange, meshed with `mesh.hex.generate` at size 2, has 156 wedges among 45,912 elements, so the setting cannot be used on it at all. The same happens with the pyramids and tetrahedra beside swept cells, and with a few `tri3` in a `quad4` mesh.\n\n### What you need and why\n\nThis is the setting that lets first-order hexahedra bend (#2201: 30 to 90 % of the deflection is lost without it), and the warning of #2202 tells users to turn it on. The way around is a set and a section per element kind, by hand.\n\n### Expected behaviour\n\nThe modes act on the section's `hex8` (or `quad4` in 2D sections) and leave its other elements as they are. A section with none of them is still refused, because the setting would do nothing. A pull request follows.\n\nFound by the thin-wall study on #2210, which would also need this before incompatible modes could become the default.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-30T02:37:38Z",
+    "labels": [
+      "enhancement",
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2220"
+  },
+  {
     "number": 2217,
     "title": "Thermal stress in a part at one temperature: library materials are stress-free at 20 °C, typed-in ones at 0 °C, with no warning",
     "body": "### Current behaviour\n\nEach material strains from its own stress-free temperature. The material library sets 20 °C, but a material typed in by hand has 0 °C when the field is left empty (`model.material.create`, `reference_temperature`). A model with both has thermal stress at any temperature, and nothing says so.\n\nTwo steel bars 50 × 10 × 5 mm bonded along their length, both E = 210,000 MPa, ν = 0.3, α = 1.2·10⁻⁵ per K, one with the library's 20 °C and one with the field left out. The whole part is at 20 °C and nothing loads it. On 816c2382:\n\n| Reference temperatures | Largest von Mises stress | Warnings from `solve.static` and `model.check` |\n|---|---|---|\n| 20 °C and left out | **28.8 MPa** | none |\n| 20 °C and 20 °C | 0.0 MPa | none |\n\nA single material typed in by hand has a milder form of it: warmed from room temperature to 100 °C it strains by 100 K instead of 80 K, a quarter too much.\n\n### Expected behaviour\n\n1. A warning when temperatures strain the model and two of its materials have different reference temperatures, with both values. A pull request follows. It changes no result.\n2. For the maintainers: should the two defaults agree? 20 °C in `model.material.create` as well would match the library, but it changes results for scripts that leave it out. Not in the pull request.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
