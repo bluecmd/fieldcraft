@@ -134,7 +134,7 @@
     "title": "Thermal stress in a part at one temperature: library materials are stress-free at 20 °C, typed-in ones at 0 °C, with no warning",
     "body": "### Current behaviour\n\nEach material strains from its own stress-free temperature. The material library sets 20 °C, but a material typed in by hand has 0 °C when the field is left empty (`model.material.create`, `reference_temperature`). A model with both has thermal stress at any temperature, and nothing says so.\n\nTwo steel bars 50 × 10 × 5 mm bonded along their length, both E = 210,000 MPa, ν = 0.3, α = 1.2·10⁻⁵ per K, one with the library's 20 °C and one with the field left out. The whole part is at 20 °C and nothing loads it. On 816c2382:\n\n| Reference temperatures | Largest von Mises stress | Warnings from `solve.static` and `model.check` |\n|---|---|---|\n| 20 °C and left out | **28.8 MPa** | none |\n| 20 °C and 20 °C | 0.0 MPa | none |\n\nA single material typed in by hand has a milder form of it: warmed from room temperature to 100 °C it strains by 100 K instead of 80 K, a quarter too much.\n\n### Expected behaviour\n\n1. A warning when temperatures strain the model and two of its materials have different reference temperatures, with both values. A pull request follows. It changes no result.\n2. For the maintainers: should the two defaults agree? 20 °C in `model.material.create` as well would match the library, but it changes results for scripts that leave it out. Not in the pull request.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
     "state": "open",
-    "updated_at": "2026-12-30T01:54:40Z",
+    "updated_at": "2026-12-30T15:51:35Z",
     "labels": [
       "area:solver",
       "needs-triage"
