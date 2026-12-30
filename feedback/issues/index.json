@@ -1,5 +1,31 @@
 [
   {
+    "number": 2224,
+    "title": "Plasticity: a result strained far past the last point of the hardening curve, with no warning",
+    "body": "### Current behaviour\n\nA tabulated hardening curve is constant after its last point. A nonlinear or explicit step that strains past it carries on with that flat curve and says nothing.\n\nA steel bar pulled in a nonlinear static step, with the curve 250 MPa at 0, 320 at 0.02 and 360 at 0.05 plastic strain, on 816c2382:\n\n| Stretch | Largest von Mises stress | Plastic strain | Warnings |\n|---|---|---|---|\n| 3 % | 331.2 MPa | 0.028 | none |\n| 5 % | 357.7 MPa | 0.048 | none |\n| 10 % | 360.0 MPa | 0.098 | none |\n| 30 % | 360.0 MPa | **0.298** | none |\n\nAt 30 % the result is six times past the data. Real metal goes on hardening there, or necks and breaks. The forces, the shape and the plastic strain are all made up by the flat end.\n\nLoaded by a force instead, the same bar stops just above 360 MPa with \"the tangent stiffness is singular (a limit point or bifurcation, or an unstable material)\", which does not say that the curve has ended.\n\nTemperature tables read beyond their ranges already get a warning, with the material, the range and what was reached.\n\n### Expected behaviour\n\nThe same for hardening curves: name the material, the last point, how many elements passed it and the largest strain. A curve whose last two stresses are equal, or with one point, is flat by choice and needs no warning. A pull request follows for that. The message of the force-loaded case is left for later.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-30T03:22:21Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2224"
+  },
+  {
+    "number": 2222,
+    "title": "Clicking the completed Mesh stage on a planar block asks for an open CAD design",
+    "body": "## Observed failure\n\nThe bottom checklist marks **Mesh** complete for a planar plate created with `mesh.block`. Clicking the stage displays this warning and opens no editor.\n\n> Generate Tet Mesh cannot run yet: it needs an open design.\n\nThe plate already has eight quadrilateral elements. Its corners, element type and divisions are editable from **History → Mesh Block → Edit…**.\n\n## Reproduction\n\n1. Start a new model with no open design.\n2. Run the command below in the desktop session, or enter the same values in **Mesh Block**.\n3. Click **Mesh** in the bottom checklist.\n\n```json\n{\n  \"command\": \"mesh.block\",\n  \"params\": {\n    \"body\": \"Plate\",\n    \"kind\": \"quad4\",\n    \"corners\": [[0, 0, 0], [4, 0, 0], [4, 2, 0], [0, 2, 0]],\n    \"divisions\": [4, 2]\n  }\n}\n```\n\n## Evidence\n\n![Warning above the bottom checklist after clicking Mesh](https://raw.githubusercontent.com/jeffdech/fieldcraft/mesh-stage-screenshots/before.png)\n\nI reproduced the warning in a local egui test that clicked the published `dock:stage:Mesh` handle. The status message was `mesh.tet.generate cannot run yet. Needs an open design — Geometry › Open Design`. A second test with two adjacent blocks also failed to offer a choice of blocks.\n\n## Expected behaviour\n\nClicking **Mesh** should open the existing block in the History editor with its parameters filled in. Changing the divisions to `[6, 2]` should leave 12 elements and one block entry. For multiple blocks, the user should be able to choose which one to edit.\n\n## Investigation\n\nThe checklist in `crates/engine/src/progress.rs` checks whether the model is analysable. It also takes the action from `Requirement::Analysable.provider()` in `crates/engine/src/requirement.rs`, which returns `mesh.tet.generate` regardless of the mesh source. The dock starts that command and its design prerequisite fails.\n\n## Version and platform\n\n`develop` at `816c2382`, macOS 15.7.4 arm64.\n\n",
+    "state": "open",
+    "updated_at": "2026-12-30T03:19:25Z",
+    "labels": [
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2222"
+  },
+  {
     "number": 2220,
     "title": "Incompatible modes are refused for a hex mesh with a few wedges or pyramids in it",
     "body": "### Current behaviour\n\nA solid section with `\"formulation\": {\"incompatible_modes\": true}` is refused when a single element in it is not a `hex8`:\n\n> incompatible modes apply to hex8 elements only, not elements 45757, … and 151 more (in a solid section)\n\nAn extruded pipe Ø40 × 4 mm on a flange, meshed with `mesh.hex.generate` at size 2, has 156 wedges among 45,912 elements, so the setting cannot be used on it at all. The same happens with the pyramids and tetrahedra beside swept cells, and with a few `tri3` in a `quad4` mesh.\n\n### What you need and why\n\nThis is the setting that lets first-order hexahedra bend (#2201: 30 to 90 % of the deflection is lost without it), and the warning of #2202 tells users to turn it on. The way around is a set and a section per element kind, by hand.\n\n### Expected behaviour\n\nThe modes act on the section's `hex8` (or `quad4` in 2D sections) and leave its other elements as they are. A section with none of them is still refused, because the setting would do nothing. A pull request follows.\n\nFound by the thin-wall study on #2210, which would also need this before incompatible modes could become the default.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
