@@ -1,5 +1,46 @@
 [
   {
+    "number": 2285,
+    "title": "Keep a reference result when a design change reruns the same analysis step",
+    "body": "### Current behaviour\n\nThe [result store](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/crates/engine/src/lib.rs#L957-L965) updates the entry for a step when it is solved again. #1760 proposes comparing two stored steps. #1738 compares nodal fields on one mesh.\n\n### What you need and why\n\nI want to save a few approved values before editing a part and compare them with the next solve of the **same named step**, even if I remesh. Duplicating the analysis step solely to keep those values makes it easy to compare different load definitions by mistake.\n\n### Expected behaviour\n\nSave selected scalar values with their design, mesh and solve identity, step, quantity, selection, units and frame. Show the reference as historical after a new solve and after saving and reopening. Warn about changed definitions. If a probe no longer resolves or the quantity is incompatible, explain why the comparison is unavailable. Reusing an old node number must never establish a match.\n\n### Analytical acceptance case\n\nUse a uniform bar in axial tension with area 20 mm², E = 200,000 MPa, Poisson’s ratio zero and an end force of 400 N. Save the reference at 80 mm length. Change the length to 100 mm, remesh and rerun the same step.\n\n- Axial displacement at the loaded end should change from 0.008 to 0.010 mm by FL/(EA), an increase of 25%.\n- Axial stress should stay at 20 MPa and the axial support reaction at −400 N.\n- On reopening, both values and their respective revisions should still be identifiable. Treat a zero reference as having no defined percentage change.\n\nThis is a proposed check for #1878 and #1792. #1783 addresses acceptance limits, which can stay fixed while the reference result changes.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T19:35:42Z",
+    "labels": [
+      "enhancement",
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2285"
+  },
+  {
+    "number": 2284,
+    "title": "Review the point, axis and direction of existing loads when replacing a part",
+    "body": "### Current behaviour\n\nFieldCraft stores the [point of a remote load and the axis of a bearing load](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/crates/model/src/loads.rs#L185-L200) separately from the loaded set. A face map such as #2135 tells me which faces take the load. I still need to decide which coordinates and directions should follow a replacement part.\n\n### What you need and why\n\nThe same 100 N force can have a very different moment after a replacement. Please show the old and proposed application point, force vector and moment about a common origin, all in the same frame and units. Ask for a decision if the reference frame is unknown. A change in the moment can be intentional.\n\n### Proposed acceptance check\n\nApply a remote force (0, 100, 0) N at (20, 0, 0) mm with zero applied couple. Rotate the replacement by +90° about world Z, then translate it by one inch along world Y.\n\n| What follows the part | Point in mm | Force in N | Moment about world Z in N·mm |\n|---|---|---|---:|\n| Point and direction | (0, 45.4, 0) | (−100, 0, 0) | +4540 |\n| Neither | (20, 0, 0) | (0, 100, 0) | +2000 |\n| Point only | (0, 45.4, 0) | (0, 100, 0) | 0 |\n\nThese are analytical targets from **r × F**. Changing display units must preserve the physical loads. For a bearing load, move a bore 5 mm transverse to its axis and flag an old axis that misses the new centerline.\n\nPart of #1878 and #1792. Reuse the frame conventions for rigid moves in #1697 where applicable. #1887 covers importing an external history.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T19:35:33Z",
+    "labels": [
+      "enhancement",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2284"
+  },
+  {
+    "number": 2283,
+    "title": "Check both sides of a contact pair when remapping faces to a replacement part",
+    "body": "### Current behaviour\n\nA contact pair has two roles. The [pair check](https://github.com/tangency-labs/fieldcraft/blob/816c23823f9033b697a283b21a0535a923a6a58e/crates/model/src/contact.rs#L173-L179) compares their set names. In the proposed `geometry.remap` in #2135, the [merge warning](https://github.com/tangency-labs/fieldcraft/blob/41d8a2adf0fe106e38e42200477a0c9f6689483f/crates/engine/src/cmd/remap.rs#L104-L114) counts explicit map rows. One side can keep its old name and still end up on the same face as the other.\n\n### What you need and why\n\nWhen replacing a bracket, I want to know whether the two sides of each contact still represent distinct surfaces before I accept the new setup.\n\n### Proposed acceptance check\n\n1. Define an ordinary pair with set `Seat` on face A and set `Pad` on face B.\n2. In the replacement, map A to B. Leave B unchanged. Both sets now refer to the same face on the same occurrence, although the set names differ and only one map row mentions B as a target.\n3. In the preview, identify the contact, its two roles and their common target. Refuse to apply the collapsed pair and keep the original definitions intact. Recheck the resolved element faces after remeshing.\n4. Mapping A to a distinct face C should pass this check. Equal local face names on different occurrences must remain distinct. Preserve intentional general self-contact.\n\nThis is a proposed check based on the source. It can be implemented separately from the face map in #1878. Part of #1792.\n\n🤖 Generated with ChatGPT Codex",
+    "state": "open",
+    "updated_at": "2026-12-30T19:35:15Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2283"
+  },
+  {
     "number": 2282,
     "title": "midsurface: a step in wall thickness leaves the two sheets 1 mm apart, so the shell model is two loose pieces",
     "body": "**What happens.** A plate whose thickness steps from 4 to 6 mm (one solid, bottom face flat) goes through `geometry.midsurface` and `mesh.shell`, and comes out as two loose pieces. The two walls' midsurfaces are 1 mm apart at the step (z = 2 and z = 3), and nothing joins them:\n- `mesh.shell` warns about \"slots: free edges along … each beside another, where faces were meant to meet and do not\".\n- A static solve then refuses the model: \"the stiffness is singular … a part not connected to the rest\".\n\n**Smallest case** (develop 816c2382), a cantilever along x:\n```json\n[{\"command\": \"solid.box\", \"params\": {\"corner\": [0,0,0], \"length\": 200, \"width\": 100, \"height\": 4, \"body_name\": \"Part\"}},\n {\"command\": \"solid.box\", \"params\": {\"corner\": [100,0,4], \"length\": 100, \"width\": 100, \"height\": 2, \"operation\": \"join\", \"targets\": [\"Part\"]}}]\n```\nthen `geometry.midsurface {\"name\": \"Mid\", \"body\": \"Part\"}` and `mesh.shell {\"size\": 6, \"kind\": \"quad4\", \"body\": \"Part/Mid\"}`. The mesh has two connected pieces, one per thickness.\n\n**Expected.** One connected shell model, which is how a stepped plate is usually idealised. Two ways would do: a short connecting strip across the step, or both sheets on one reference plane (the flat bottom face) with the shell sections' offsets. If neither is wanted, Midsurface should refuse or warn that the walls do not meet, before the mesh is made.\n\n**Related:** solidcraft#38602 (a channel with an offset step in one flange gives incomplete sheets). Found with a census of 14 thin-walled parts taken from STEP to quad shells, where this was the one part that fell apart at a thickness change.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
