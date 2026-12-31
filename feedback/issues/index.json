@@ -3471,19 +3471,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1582"
   },
   {
-    "number": 1580,
-    "title": "mesh.line.generate: check crossings between the curves meshed now and the members kept from before",
-    "body": "Follow-up to #1543 (raised in review on #1545).\n\n`mesh.line.generate` checks crossings only among the curves of the current run. Curves meshed earlier and kept (the sketch's other members) are checked for ends lying between their nodes (`unjoined`), but not for crossings.\n\n**Example:** in a sketch with two crossing diagonals, mesh `l1`, then mesh only `l2`. Neither end of `l2` lies on `l1`, so `unjoined` is empty. The crossing sweep only receives `l2`'s chords, so it reports `crossings.count: 0` with `checked: true`. Meshing both diagonals in one run reports the crossing.\n\n**Wanted:** the bounded crossing check also tests chords of the selected curves against chords of the kept members, without changing how the kept members are connected. It uses the same work cap, and `checked: false` when the cap stops it. Add a regression test for the two-step diagonals case.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
-    "state": "open",
-    "updated_at": "2026-12-23T05:20:04Z",
-    "labels": [
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1580"
-  },
-  {
     "number": 1572,
     "title": "lbm-gpu: the hybrid collision's separate gradient_velocity pass costs about 30 % of a 3-D step",
     "body": "With the hybrid collision (and Vreman's model / dynamic σ), a separate `gradient_velocity` pass reads the populations every step to give the finite-difference gradients their velocities. On a 3-D 128³ box with a sphere (RTX 4070 Laptop) that pass is 0.87 ms of a 2.81 ms step (31 %). The collision already computes each cell's velocity; writing it for the next step's gradients would remove the pass at the cost of a one-step lag in the gradients (O(Δt)). Proposed as an opt-in, off by default.\n",
