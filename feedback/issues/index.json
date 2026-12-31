@@ -1,5 +1,42 @@
 [
   {
+    "number": 2335,
+    "title": "A face picked for a new set stays picked and shows up in the next form",
+    "body": "## What happens\n\nAfter a set is made from picks (Geometry › Set, a face clicked, Create), the face stays picked. The next form that takes picks opens with it already held. The section form shows \"1 face · Face 5 · bottom of Plate\" above its Region, which was set to another set (\"all\"). A new user cannot tell which one the section will use (it uses the Region).\n\n![Section form holds the face from the set before](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/newcomer/section-form-before.png)\n\n## Expected\n\nA new set takes its picks, and the next form starts with nothing picked.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T16:08:21Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2335"
+  },
+  {
+    "number": 2334,
+    "title": "Support, load and section forms can only pick faces: a shell's support on an edge needs a guess",
+    "body": "## What happens\n\nOn a shell part (a ribbed panel's midsurface), a support usually goes on edges. The support form says \"Click the region in the view, or choose a target\", but its picks catch faces only. The bar over the view reads \"Picking faces for New Boundary Condition\", and the form has nowhere to choose edges. A new user clicks an edge, gets the plate's face, and has to guess that the kind must be changed on the Select bar before the form is opened. The same applies to the load and section forms.\n\n![Support form picks faces only](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/newcomer/support-form-before.png)\n\n## Expected\n\nThe form chooses what its picks catch (Bodies, Faces, Edges, Vertices), as the set form already does.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T16:08:18Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2334"
+  },
+  {
+    "number": 2333,
+    "title": "FieldCraft as a library: use the engine and the forms inside another program",
+    "body": "### Current behaviour\n\nFieldCraft's crates can be named as git dependencies, but a program that already builds SolidCraft's crates cannot take them well:\n\n- `fieldcraft-geometry` always turns on the default features of SolidCraft's kernel, document and file crates. `fieldcraft-engine` adds SolidCraft's script engine and FieldCraft's update check.\n- A design only comes in as a file. A program that has the design open has to save it and have it rebuilt.\n- The parameter forms are part of `fieldcraft-ui-egui`, so they come only with the whole app.\n- There is no one crate to depend on.\n\n### What you need and why\n\nRun a FieldCraft study, starting with linear static stress, from inside a program that already has the part open: hand over its bodies, show FieldCraft's own forms, solve, and read the fields back. The simulation code should stay here and be used from here, not be copied.\n\n### Expected behaviour\n\nThe desktop app, the CLI, the MCP server and the browser build keep their features and behaviour. I would do it as small pull requests, in this order:\n\n1. **Features:** the kernel defaults, the script samples and the update check can be left out. All stay on by default.\n2. **Hand-over:** a design from a model that is already evaluated, and a body as plain data for another process, behind a feature that is off by default.\n3. **`fieldcraft-library`:** one crate that passes on the engine, geometry, model and display meshes at one revision, with a README.\n4. **Forms:** the parameter forms as a crate of their own. The app uses them from there. This is the largest one, mostly moved lines.\n5. **Studies:** a small list of simulations with their setup and results as plain data, static stress first, with a bar in tension as the proof.\n6. **Solving in a process of its own**, with progress and stop, so that a solver that runs out of memory does not take the program with it.\n7. **The study's panel.**\n\nThe first two are written. I will open them, one at a time, once you agree and the issue is assigned to me. Three questions:\n\n- Is a `fieldcraft-library` crate in this repository what you want, or would you rather have it another way?\n- `crates/geometry` has no SolidCraft type in its public API today. The hand-over in 2 needs one function that takes SolidCraft's document and model. It would sit behind the new feature, and nothing in this repository would call it. Is that exception acceptable?\n- Is moving the forms out of `fieldcraft-ui-egui` fine with you, and is there open work on them I should wait for?\n\n1 touches the SolidCraft lines in `Cargo.toml` that #2323 also changes. If #2323 is merged first, I rebase onto it. 1 also gives #1197 a switch for the features FieldCraft may not need; it does not turn any off.\n\n_AI-assisted (Claude Code)._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T16:00:32Z",
+    "labels": [
+      "enhancement",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2333"
+  },
+  {
     "number": 2331,
     "title": "Stages bar says \"All stages done\" while Solve cannot run yet",
     "body": "## What happens\n\nWhen the model check stops Solve (for example a pressure on a set with no element faces to press on), the Stages bar says **All stages done**, next to \"7 of 9 stages\". The Activity card after the last step offers no next step either. A new user is told they are finished while the model cannot be solved.\n\n![Stages bar says All stages done before solving](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/newcomer/stages-all-done-before.png)\n\n## Why\n\nThe dock and the card look only for a stage whose status is `Next`. A stage that is still to do but `Blocked` (Solve, with the model check's first error as its detail) is skipped, so nothing is found.\n\n## Expected\n\nThe bar says that Solve is next but not ready, and where to look. The card offers Check Model, which says what to fix.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
