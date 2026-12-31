@@ -1,5 +1,18 @@
 [
   {
+    "number": 2349,
+    "title": "Implicit dynamic steps show far too little stress where a part bends: 2 MPa instead of 20, without a word",
+    "body": "### Current behaviour\n\nAfter an implicit dynamic step, the contour and the probe show far too little stress wherever a part bends, and nothing says so. A frame keeps one stress per element, the mean of its integration points. In a plate with one element through its thickness the two sides cancel, so next to nothing is left.\n\nA clamped steel shelf 130 × 100 × 5 mm with a block of 6 kg on it, put under its own weight at once, in hex20 (develop f849ffb0). After 7.5 ms it is bent twice as far as by the still weight, so the stress must be about twice that of the static step:\n\n| Elements through the 5 mm | Largest von Mises stress in the dynamic frame | Static step | About right |\n|---|---|---|---|\n| 1 | **2.3 MPa** | 10.1 MPa | 20 MPa |\n| 2 | **8.6 MPa** | 9.8 MPa | 20 MPa |\n| 4 | **13.0 MPa** | 9.6 MPa | 19 MPa |\n\nOne hex20 through a plate is a good mesh for every other step, and the displacements here are right with it. The manual says that a frame keeps mean stresses; the reply, the contour and the probe do not.\n\n### Expected behaviour\n\nAt least a warning, with how much is missing. A pull request with that follows; it changes no result.\n\n### A question for the maintainers\n\nThe real cure is to keep the stress at the nodes in each frame, as a nonlinear static step does when its output asks for it. That is six numbers per node instead of six per element, and it changes what a saved result holds. Would you want that?\n\nAn explicit step shows its frames the same way. Its hex8 elements have only one point, so the same is to be expected there; I have not measured it.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T22:21:41Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2349"
+  },
+  {
     "number": 2346,
     "title": "Section, support, load and step forms open with an empty Name",
     "body": "## What happens\n\nThe section, support, load and step forms open with an empty **Name**, so a new user stops at the first box of every definition to invent a name before anything else. Datums, partitions, merges, splits, reference points and size controls already start with the next free name of their kind (Plane-1, RP-2, …).\n\nSeen in a newcomer walkthrough of a crane beam and of a four-part STEP frame: four stops, one per definition.\n\n## Expected\n\nThese forms start with the next free name of their kind, editable as the others are: Section-1, Support-1, Load-1, Step-1.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
