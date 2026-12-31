@@ -1,5 +1,17 @@
 [
   {
+    "number": 2342,
+    "title": "A beam built from nodes shows only a dot until Frame is pressed",
+    "body": "## What happens\n\nA beam built by hand never comes into view. Add a node at 0, nodes at 3000 and 6000 mm, then two Straight Members between them: the viewport shows a single dot in the middle until you press Frame.\n\nThe first node makes the drawing a single point, and the view frames that point (very close). The drawing never frames again when the members give it a size.\n\n## Steps\n\n1. New model, Mesh tab.\n2. Add Node 1 at (0, 0, 0), node 2 at (3000, 0, 0), node 3 at (6000, 0, 0).\n3. Straight Member 1 → 2 and 2 → 3, 10 divisions, beam.\n4. The view shows a dot. Frame shows the beam.\n\n## Expected\n\nThe beam is framed as it is built: once the drawing has a size, and again when it grows past a view that showed all of it. A view the user zoomed into a detail stays as it is.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T20:23:38Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2342"
+  },
+  {
     "number": 2340,
     "title": "Material panel shows a temperature table as \"2 items, 2 items, …\"",
     "body": "## What happens\n\nA library material with temperature tables (Structural steel S355) shows them in its panel as \"Temperature dependent: Conductivity 2 items, 2 items, 2 items, 2 items, … ; specific heat 124 items: 2 items, 2 items, 2…\". Each row of the table becomes \"2 items\".\n\n![Material panel](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/newcomer/material-panel-before.png)\n\n## Why\n\nThe panel's value wording stops at two levels of nesting and gives anything deeper by its count. A table inside an object is one level too deep, so each row reads as \"2 items\".\n\n## Expected\n\nA nested table reads as what it is, for example \"Conductivity a table of 11 rows\".\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
