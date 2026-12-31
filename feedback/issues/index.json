@@ -1,5 +1,18 @@
 [
   {
+    "number": 2331,
+    "title": "Stages bar says \"All stages done\" while Solve cannot run yet",
+    "body": "## What happens\n\nWhen the model check stops Solve (for example a pressure on a set with no element faces to press on), the Stages bar says **All stages done**, next to \"7 of 9 stages\". The Activity card after the last step offers no next step either. A new user is told they are finished while the model cannot be solved.\n\n![Stages bar says All stages done before solving](https://raw.githubusercontent.com/Wookie1974/fieldcraft/ux-images/newcomer/stages-all-done-before.png)\n\n## Why\n\nThe dock and the card look only for a stage whose status is `Next`. A stage that is still to do but `Blocked` (Solve, with the model check's first error as its detail) is skipped, so nothing is found.\n\n## Expected\n\nThe bar says that Solve is next but not ready, and where to look. The card offers Check Model, which says what to fix.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T15:41:47Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2331"
+  },
+  {
     "number": 2329,
     "title": "mesh.shell: short rim edges of a midsurface get no nodes, so a support on them is refused",
     "body": "## What happens\n\nOn a ribbed panel's midsurface (a 200 × 150 × 4 mm plate with three 3 mm ribs, our own SolidCraft recipe), meshed with `mesh.shell` quad4 at 10 mm, 5 of the 16 rim edges that do not lie on a rib joint have no node on the mesh. A support on such an edge is refused at the solve (\"edge … is not on the mesh\").\n\nThe short ends of the plate strips (x = 0 and x = 200) are typical. The neighbouring long edge has those elements instead: the y = 0 rim has 25 nodes where 21 are expected.\n\n## Why\n\n`mesh.shell` names each mesh curve once, by the B-rep edge nearest to the curve's middle point, and gives that name to all the curve's element edges. A curve that runs along several B-rep edges, such as a strip's rim round a corner of its face, then names them all after the edge at its middle.\n\n## Expected\n\nEvery element edge on a curve carries the B-rep edge it lies on, so every rim edge of the midsurface is on the mesh.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
