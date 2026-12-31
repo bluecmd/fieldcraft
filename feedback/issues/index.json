@@ -2735,20 +2735,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1823"
   },
   {
-    "number": 1822,
-    "title": "mesh.hex.generate: extruding a quarter I-beam section does not finish (over 5 min; the full section takes 0.4 s)",
-    "body": "### Observed failure\n\n`mesh.hex.generate` with `method: \"extrude\"` does not finish on a one-eighth symmetry model of an S3x5.7 I-beam (quarter section, 6 in long, 10 faces). It keeps about one core busy at about 40 MB of memory, and gives no error. I don't know whether it would ever finish: the longest run was stopped after a little under 6 minutes.\n\nThe full section (22 faces, 12 in long) meshes in 0.4 s with linear elements.\n\n| Part | order | size | layers | Result |\n|---|---|---|---|---|\n| Full section | 1 | 0.3 in | 16 | 0.4 s, 1840 elements |\n| Full section | 2 | 0.3 in | 16 | 59.7 s, 7328 elements |\n| Quarter section | 1 | 0.3 in | 10 | killed at 30 s |\n| Quarter section | 2 | 0.2 in | 10 | killed at 30 s |\n| Quarter section | 2 | 0.3 in | 10 | killed at 60 s; an earlier run over MCP was stopped after nearly 6 min |\n\nThe jump from 0.4 s to 59.7 s on the full section may be the same problem or a second one.\n\n### Reproduction\n\nThe files are in this gist: https://gist.github.com/nicholasgower/38bab301d846cc532de35a3360deb1a3\n\nWith `eighth.step` beside it, run `fieldcraft-cli run repro.json --results`:\n\n```json\n[\n  {\"command\": \"geometry.open\", \"params\": {\"path\": \"eighth.step\", \"model\": \"new\"}},\n  {\"command\": \"model.units\", \"params\": {\"system\": \"in-lbf-s-psi\"}},\n  {\"command\": \"mesh.hex.generate\", \"params\": {\"body\": \"Eighth\", \"size\": 0.3, \"order\": 1, \"method\": \"extrude\", \"source\": \"F1:face:6\", \"layers\": 10}}\n]\n```\n\nFor the full section, use `beam12.step` with body `Beam`, source `F1:face:2` and 16 layers.\n\n### Expected behaviour\n\nThe quarter section is a simpler outline than the full one, so it should mesh in similar time, or be refused with an error naming what could not be meshed.\n\n### Investigation\n\n- The part itself opens and tessellates in 0.2 s (2842 triangles).\n- `mesh.tet.generate` meshes it in 17.6 s (14755 tet4).\n- I have not found the cause in the code, and have not tried a build of `develop`.\n\n### Version and platform\n\nv0.11.0, Windows 11 x64, Intel i7-13700K, 64 GB\n\nInvestigated and written with an AI agent (Claude Code).\n",
-    "state": "open",
-    "updated_at": "2026-12-26T01:00:07Z",
-    "labels": [
-      "bug",
-      "area:mesh",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1822"
-  },
-  {
     "number": 1810,
     "title": "Windows installer (.msi) in releases",
     "body": "### Current behaviour\n\nOn Windows, FieldCraft ships only as `fieldcraft-<v>-windows-x64.zip`. There is no Start menu entry, no entry under Settings > Apps, and `fieldcraft-cli` is not on the `PATH`.\n\n### What you need and why\n\nAn official `.msi` beside the zip, as SolidCraft ships. It gives Windows users a normal install, update and uninstall, and can be deployed silently (`msiexec /i <file> /qn`).\n\nIt would also let ArtCraft Launcher install FieldCraft on Windows if it is ever listed there: the launcher looks for `<app>-<v>-windows-x64.msi` or a `-portable.zip`, and recognises neither in today's releases.\n\n### Expected behaviour\n\n- Each release and nightly carries `fieldcraft-<v>-windows-x64.msi`, listed in `SHA256SUMS.txt`. The zip stays.\n- The in-app updater does not swap files that Windows Installer owns. It downloads and verifies the next MSI and opens it, as it does for `.deb` and `.rpm`.\n\nI have a working implementation, tested on a clean Windows runner, and will link it as a draft PR so you can judge the approach. I'm happy to change or drop it.\n\n### References\n\n- Release builds: #72\n- SolidCraft's installer: https://github.com/tangency-labs/solidcraft/blob/main/assets/platforms/windows/solidcraft.wxs",
@@ -2761,33 +2747,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1810"
-  },
-  {
-    "number": 1802,
-    "title": "Navigation: add SolidCraft's CATIA mouse preset",
-    "body": "### Current behaviour\n\nI want to navigate the 3D view with my mouse using the CATIA navigation style, as is possible in SolidCraft. \n\n### What you need and why\n\nI want to navigate the 3D view with my mouse using the CATIA navigation style, as is possible in SolidCraft. \n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
-    "state": "open",
-    "updated_at": "2026-12-25T19:47:26Z",
-    "labels": [
-      "enhancement",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1802"
-  },
-  {
-    "number": 1795,
-    "title": "EM: lumped ports for the driven step, a gap source with a reference resistance (RFC 0001 §3.4)",
-    "body": "### Current behaviour\n\nA driven step can be fed by a `waveguide_port` (TE₁₀ of a rectangle, or the TEM mode of a ring\nbetween two conductors, #1668), or by a dipole or plane wave. The port's face must be a full\ncross-section of a guide or line.\n\nRFC 0001 §3.4 also plans lumped ports, \"a gap source with a reference impedance\". They are not\nbuilt yet, and #1455 leaves them out of scope.\n\n### What you need and why\n\nMany RF parts have no guide cross-section at the feed: a gap between two conductors, a microstrip\nfed from its ground plane, a probe or a chip terminal. A lumped port feeds these directly and\ngives S-parameters referred to a chosen resistance, usually 50 Ω. It is also the source that the\nhalf-wave dipole case in the phase 4 note (§3) is waiting for.\n\n### Expected behaviour\n\n**First slice: a flat rectangular port on the model's boundary, joining two conductors.**\n\nThe port has width w, gap length l along the unit vector **l** from one conductor to the other,\nand a real reference resistance R > 0. It is a uniform resistive sheet with an impressed wave:\n\n- sheet impedance: Z_s = R w / l\n- matrix term: j k₀ η₀ / Z_s ∮ E_t · W_t dS, the form the `conductor` faces already use\n- load when driven: 2 j k₀ η₀ / Z_s · (V_inc / l) ∮ **l** · W dS\n- port voltage: V = (1/w) ∫ E · **l** dS\n- S_qp = (V_q − δ_qp V_inc) / V_inc · √(R_p / R_q)\n\nThe matrix stays complex symmetric. The term is local to the port's faces, so it adds no dense\nblock. A port that is not driven is a matched load R.\n\nProposed inputs: the face set, the port number, R in ohms and the gap direction.\n\n**Refused, naming the port:**\n\n- faces that are not one flat rectangle on the model's boundary\n- a gap direction that is not along one of the rectangle's sides\n- the two ends across the gap not each on a conductor, or both on the same connected conductor\n  faces\n- R that is not finite and positive\n- faces shared with another port, a conductor or an absorbing boundary\n\n**Warned:** a port that is not small against the wavelength, since the field across the gap is\nthen no longer uniform. The limit needs a cited source or a derivation.\n\n**Results:** lumped ports appear in `results.sparameters` like any other port.\n`results.port_modes` needs a way to say that a port is lumped: it has an R, but no β or cutoff.\n\n### Verification\n\nParallel-plate line of width w, spacing d and length L, with perfectly conducting plates and\nmagnetic walls at the sides, so Z₀ = η d / w (Pozar 2012 §3.2). Each end is a lumped port over the\nfull cross-section. There is no fringing field, so the closed form is exact for this model:\n\n    D   = 2 Z₀ R cos βL + j (Z₀² + R²) sin βL\n    S₁₁ = j (Z₀² − R²) sin βL / D\n    S₂₁ = 2 Z₀ R / D\n\n| Check | Expected |\n|---|---|\n| R = Z₀ | S₁₁ = 0, S₂₁ = e^(−jβL) |\n| R ≠ Z₀, over a sweep | S₁₁ and S₂₁ as above, converging under refinement at orders 1 and 2 |\n| Different R at each port | S₁₂ = S₂₁ |\n| No losses | Σ_q \\|S_qp\\|² = 1 |\n\nOne of these would be frozen as an oracle case.\n\n### Not in this slice\n\n- Ports on a sheet inside the model, with field on both sides. The half-wave dipole would probably\n  need this, so I would coordinate that step with @jijinbei.\n- Complex reference impedances, and lumped R, L and C elements that are not ports.\n- Circular or coaxial gaps.\n- Touchstone export and renormalisation.\n\n### Open questions\n\n1. **How is the port stored?** As a `lumped_port` boundary condition beside `waveguide_port`, or as\n   its own entity through `model.port.create`, as the phase 3 note (§5) raises? I would start with\n   the boundary condition, because it reuses the existing sets, checks and forms.\n2. **Can lumped and waveguide ports share a step?** I would allow it: both are normalised to unit\n   power, so the S-matrix stays consistent.\n3. **Is a change to the stored driven result acceptable**, so that a port can have an R and no β?\n\nI would like to take this if nobody has started on it. @jijinbei, @dbambus: does it overlap with\nanything you have in progress?\n\n### References\n\n- RFC 0001 (`docs/rfc/0001-electromagnetics.md`) §3.4, and its phase 3 and phase 4 notes.\n- J.-M. Jin, *The Finite Element Method in Electromagnetics*, 3rd ed., Wiley 2014.\n- D. M. Pozar, *Microwave Engineering*, 4th ed., Wiley 2012: §3.2 (parallel-plate line), §4.3\n  (scattering matrix), §4.4 (ABCD matrix and its conversion to S-parameters).\n",
-    "state": "open",
-    "updated_at": "2026-12-25T15:11:13Z",
-    "labels": [
-      "enhancement",
-      "area:io",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1795"
   },
   {
     "number": 1792,
@@ -2926,20 +2885,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1783"
-  },
-  {
-    "number": 1782,
-    "title": "model.mass: mass, centre of gravity and inertia of the model before solving, compared with the design",
-    "body": "### Current behaviour\n\nTested with the v0.11.0 release CLI on Linux x86_64. Code references are `develop` at f1ce2d8.\n\n`model.info` counts nodes, elements and definitions but does not give a mass, and neither does the reply of `solve.static`. The only place I found is the reply of `solve.frequency`: total mass, centre of mass and the diagonal of the inertia tensor ([`crates/solver/src/analysis.rs:205-215`](https://github.com/tangency-labs/fieldcraft/blob/f1ce2d8e350b04dc3c6f005faf1569f04cce3efe/crates/solver/src/analysis.rs#L205-L215)). So a user has to create and solve a frequency step to learn whether the density is right.\n\nThat reply is correct. For a 200 × 20 × 20 mm steel bar it gives 6.28e-4 t, centre (100, 10, 10) mm and inertia (0.04187, 2.11427, 2.11427) t·mm², which matches the formulas for a block.\n\n### What you need and why\n\nA wrong density unit, a missing part, a wall thickness entered twice or a hole filled by simplification are common mistakes. All of them change the mass, and all of them give a clean looking stress plot. Comparing the mass and the centre of gravity of the model with the design finds them in seconds. It matters most when weight, acceleration, rotation, vibration or a load case from a moving mechanism acts on the part.\n\n### Expected behaviour\n\nA read-only command that needs a mesh, sections and densities, but no step and no solve:\n\n```json\n{\"command\": \"model.mass\", \"params\": {\"by\": \"section\", \"about\": [0, 0, 0],\n  \"expected\": {\"mass\": \"0.63 kg\", \"tolerance\": 0.01}}}\n```\n\n- Total mass, centre of gravity, the full inertia tensor about the centre and about `about`, and principal values with axes.\n- The same per section, body or part instance. Point masses are listed on their own.\n- Shells, beams and trusses count with their thickness or profile, including offsets.\n- Elements without a density are named and counted. The total is then marked incomplete.\n- With an open design: the design's own volume, mass and centre beside the mesh values, per body, with the difference. Straight-sided elements cut the corners of round faces, so the volume difference also shows how coarse the mesh is.\n- With `expected`: the reply says whether the values agree within the tolerance.\n\n`model.check` could then report \"no density although a step has gravity\" and \"mass differs from the design by more than x %\". The app can show the mass in the model overview.\n\n### Checks\n\n- Block, hollow cylinder and sphere against closed forms, all three axes and one turned position (products of inertia are then not zero).\n- A block split into two sections gives the same total as one block (parallel axis theorem).\n- Shell plate and beam frame against closed forms, with an offset section.\n- A sphere meshed three times finer: the volume error falls at the rate expected for straight and for curved elements.\n- Total mass equal to the one `solve.frequency` reports, for consistent and lumped mass.\n- Results the same for every unit preset after conversion.\n\n### Dependencies\n\n- #1676 creates materials and sections from the design. This command is the check for it.\n- #1696 works out mass properties for load cases by unit loads. It could use this function instead.\n- Overview: #1792.\n\n### Limits\n\nStructural mass only. Fluid and electromagnetic domains are not counted. No automatic correction of the density.\n\n### Pictures\n\nNone yet. A useful one is the model overview with mass and centre of gravity, and the centre drawn in the view.\n\n### References\n\n- J. L. Meriam, L. G. Kraige, *Engineering Mechanics: Dynamics*, Wiley (mass moments and products of inertia, parallel axis theorem).\n- R. D. Cook, D. S. Malkus, M. E. Plesha, R. J. Witt, *Concepts and Applications of Finite Element Analysis*, 4th ed., Wiley, 2002 (consistent and lumped mass, model checks).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-26T08:55:31Z",
-    "labels": [
-      "enhancement",
-      "area:solver",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1782"
   },
   {
     "number": 1781,
@@ -3341,16 +3286,6 @@
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1607"
   },
   {
-    "number": 1606,
-    "title": "mcp: a cancellation path for `solve.probe`",
-    "body": "### Current behaviour\n`solve.probe` of a fatigue field (#1127) assesses the nodes it is asked for, for every distinct cycle. The engine loop checks for a cancel every 2048 evaluations (`fieldcraft_model::progress::check`), but the MCP server gives the client no way to ask for one while the probe runs. The work is bounded by `MAX_WORK` (5·10⁸ node-cycle evaluations).\n\n### Expected behaviour\nA client that sends `notifications/cancelled` for a running `solve.probe` stops it at the next check. The model and the results stay as they were. `results.fatigue`, `results.contour` and `results.path` run the same loop and can take the same path.\n\n### References\nRaised in the review of #1127 as not blocking. Part of #1033.\n\n\nFiled by an agent (Claude Code) working for Tyler-Chiriboga, as the follow-up the review of #1127 allowed.\n",
-    "state": "open",
-    "updated_at": "2026-12-22T15:33:21Z",
-    "labels": [],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1606"
-  },
-  {
     "number": 1600,
     "title": "Title: Add FreeBSD / GhostBSD /dev/hidraw* support in spacemouse-hid (fixes async-hid E0004 build failure)",
     "body": "### Current behaviour\n\nSummary:\nBuilding on FreeBSD / GhostBSD currently fails in async-hid v0.5.3 with error[E0004]: non-exhaustive patterns because async-hid only compiles backends for Linux, macOS, and Windows.\nFreeBSD 13+/14+ (and GhostBSD) includes native usbhid + hidraw kernel support exposing /dev/hidraw* nodes directly. \n\n### What you need and why\n\nGating async-hid to any(target_os = \"linux\", target_os = \"macos\", target_os = \"windows\") and adding a small #![forbid(unsafe_code)] #[cfg(target_os = \"freebsd\")] /dev/hidraw* reader in spacemouse-hid allows FieldCraft/SolidCraft to compile cleanly on FreeBSD and natively support 3Dconnexion devices (tested on GhostBSD with a USB 3Dconnexion SpaceExplorer 046d:c627).\n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n_No response_\n\n### References\n\n_No response_",
@@ -3466,19 +3401,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1590"
-  },
-  {
-    "number": 1587,
-    "title": "Amplitudes are made on the Steps tab and missing from the browser, though loads and boundary conditions use them",
-    "body": "### Observed failure\n\nAmplitudes are what loads and boundary conditions are scaled by: the Load and Boundary Condition forms have an **Amplitude** field. But Amplitude is on the **Steps** tab (Procedures panel), and the browser has no Amplitudes group. While setting up a load you have to leave the Loads tab to find where amplitudes are made, and once made they are not listed in the tree with the loads that use them.\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`, Loads ▸ Load: the form has an Amplitude field.\n2. Look for Amplitude on the Loads tab: it is not there; it is under Steps ▸ Procedures.\n3. Make one: the browser lists it under no group.\n\n### Expected behaviour\n\n- Amplitude sits with what uses it: in the Loads tab (e.g. a \"Time histories\" panel beside Loads and Boundary Conditions), and the Amplitude field's \"Create Amplitude…\" shortcut opens it from the load form.\n- The browser lists amplitudes (under Loads & BCs, or their own group next to it).\n- The Amplitude field reads as optional where it applies (its hint already says \"none: the value as given\"), and is hidden or greyed for steps that refuse it.\n\n### Version and platform\n\nv0.11.0; code read at `develop` 785104db; Linux\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
-    "state": "open",
-    "updated_at": "2026-12-23T03:31:11Z",
-    "labels": [
-      "bug",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1587"
   },
   {
     "number": 1584,
@@ -4086,20 +4008,6 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1393"
-  },
-  {
-    "number": 1379,
-    "title": "results: slices through a 3D finite-volume result (unstructured hex and wedge cells)",
-    "body": "Follow-up of #1376 (owner decision F8 a).\n\n#1376 shows a finite-volume step's fields on the mesh's faces (2D cases, wall surfaces), streamlines and probes. A 3D case also needs a slice through the cells: a plane cut of the hex8 and wedge6 cells with the cell or nodal field on it, as `results.slice` does for the lattice's grid.\n\nScope: `results.slice` for FV results (axis-aligned and arbitrary planes), the cut polygons per cell, colouring from the nodal-averaged field, the same controls in the Results panel; headless pictures and VTU export of the slice.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
-    "state": "open",
-    "updated_at": "2026-12-05T02:43:10Z",
-    "labels": [
-      "area:mesh",
-      "area:cfd",
-      "needs-triage"
-    ],
-    "assignees": [],
-    "url": "https://github.com/tangency-labs/fieldcraft/issues/1379"
   },
   {
     "number": 1378,
