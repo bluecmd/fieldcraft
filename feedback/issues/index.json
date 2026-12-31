@@ -1,5 +1,31 @@
 [
   {
+    "number": 2346,
+    "title": "Section, support, load and step forms open with an empty Name",
+    "body": "## What happens\n\nThe section, support, load and step forms open with an empty **Name**, so a new user stops at the first box of every definition to invent a name before anything else. Datums, partitions, merges, splits, reference points and size controls already start with the next free name of their kind (Plane-1, RP-2, …).\n\nSeen in a newcomer walkthrough of a crane beam and of a four-part STEP frame: four stops, one per definition.\n\n## Expected\n\nThese forms start with the next free name of their kind, editable as the others are: Section-1, Support-1, Load-1, Step-1.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T21:11:13Z",
+    "labels": [
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2346"
+  },
+  {
+    "number": 2344,
+    "title": "Results: Legend max reads 4.0001 while the legend reads 4.000",
+    "body": "## What happens\n\nWith the legend's ends on Auto, the Results panel's **Legend max** and **Legend min** boxes show more digits than the legend and the readouts. A crane beam's largest displacement reads \"4.000 mm\" on the legend and on the Max label, and \"4.0001 mm\" in Legend max. The cantilever sample's von Mises legend reads 151.0, and Legend max 150.964.\n\nA reader then wonders which number is right, or whether the legend is clamped.\n\n## Expected\n\nWhile an end follows the field, its box shows the value as the legend writes it. A clamped end shows what the user typed, as today.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T21:07:05Z",
+    "labels": [
+      "area:ui",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2344"
+  },
+  {
     "number": 2342,
     "title": "A beam built from nodes shows only a dot until Frame is pressed",
     "body": "## What happens\n\nA beam built by hand never comes into view. Add a node at 0, nodes at 3000 and 6000 mm, then two Straight Members between them: the viewport shows a single dot in the middle until you press Frame.\n\nThe first node makes the drawing a single point, and the view frames that point (very close). The drawing never frames again when the members give it a size.\n\n## Steps\n\n1. New model, Mesh tab.\n2. Add Node 1 at (0, 0, 0), node 2 at (3000, 0, 0), node 3 at (6000, 0, 0).\n3. Straight Member 1 → 2 and 2 → 3, 10 divisions, beam.\n4. The view shows a dot. Frame shows the beam.\n\n## Expected\n\nThe beam is framed as it is built: once the drawing has a size, and again when it grows past a view that showed all of it. A view the user zoomed into a detail stays as it is.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
