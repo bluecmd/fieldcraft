@@ -1,5 +1,18 @@
 [
   {
+    "number": 2307,
+    "title": "geometry.open: a changed CAD file keeps the old mesh, and check and solve say nothing",
+    "body": "**What users see wrong today:** a changed CAD file is opened again, *Solve* is pressed, and the result is that of the old shape. The mesh stays as it was, and neither *Check Model* nor the solve says so.\n\nTwo boxes in a STEP file, a plate 100 × 40 × 10 mm held at one end and a block tied to its other end, meshed and solved. Then the file is changed and opened again (`geometry.open`, which keeps the model), and solved without a new mesh. On develop 816c2382:\n\n| Change in the file | What opening says | `model.check` and `solve.static` |\n|---|---|---|\n| the plate is 120 mm long | the mesh on one face lies on others, \"check what names it, and remesh\" | nothing; the result is that of 100 mm |\n| the block sits at the other end | **nothing** | nothing; the result is that of the old place |\n| the block is gone | **no warning** (it is listed under `stale`) | nothing; the block is still solved with the rest, also after the plate is meshed again |\n\nChanging a seed, a size, a partition or a datum after meshing does make the check say \"… changed since this mesh was made\". Opening another version of the design does not.\n\n**What I propose:** *Check Model* says \"The design changed since this mesh was made\", and every solve warns, until the mesh is made again; also after the model was saved and opened in between. A body the design no longer has is named until its mesh is removed. Opening the same file unchanged says nothing. No result changes. A pull request follows. #1922 is about the same message after size changes, body by body; #1924 reworks it, and I will fit this to it if that merges first.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T03:00:10Z",
+    "labels": [
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2307"
+  },
+  {
     "number": 2305,
     "title": "loads: a total force on an edge acts off its middle when the elements along it differ in size (10 MPa becomes 19 and 1)",
     "body": "**What users see wrong today:** a force given in total on a picked edge does not act at the edge's middle when the elements along it differ in size. It is shared equally by the nodes, so the side with the small elements gets most of it, and nothing says so.\n\nA sheet 100 × 20 × 1 mm of `quad4` shells, 20 × 6 elements, held at one end and pulled in its plane with 200 N in total on the end edge. The stress is 10 MPa everywhere. On develop 816c2382, halfway along, at the two sides:\n\n| Elements along the edge, last over first size | Stress at the two sides | Warnings |\n|---|---|---|\n| 1 | 10.00 and 10.00 MPa | none |\n| 4 | **16.42 and 3.58** | none |\n| 8 | **19.14 and 0.86** | none |\n\nThe same happens with an edge of a solid (`hex8`, `hex20`, `tet10`): the force acts 2.6 to 3 mm off the middle of a 20 mm edge with elements graded 1 to 6. A total force on a face is right on every mesh, because it is shared by area. The manual says \"equally over a set of nodes\", but a picked edge does not look like a set of nodes to the user, and automatic shell meshes are never even near holes and corners.\n\n**What I propose:** share it by the edge's length, ∫ Nᵢ dL, as a face shares it by area and as an edge of a 2D model does already. The set knows its element edges. A set that holds nodes off those edges keeps the equal shares. Results change for loads on edges only; the total stays the same. A pull request follows.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
