@@ -1,5 +1,42 @@
 [
   {
+    "number": 2318,
+    "title": "Midsurface: one set and shell section per wall thickness in one step",
+    "body": "## What happens\n\nAfter `geometry.midsurface`, a shell model needs one set and one shell section per wall thickness. Today each is made by hand: the user picks the walls' faces, makes a set, then a section with the thickness typed in. On a ribbed panel (a 4 mm plate with 3 mm ribs) that is four forms. On a cast housing with many walls it is the most tedious step of the shell job, and a typed thickness can be wrong without anything saying so.\n\nTwo related stumbles:\n- After Midsurface, the Stages dock's Next: Mesh starts the volume mesher, which can't mesh surfaces, while the Activity card already offers Quad Surface Mesh.\n- Nothing points a user who opens a clearly thin-walled part to the shell route.\n\n## Proposal\n\n- **Midsurface Sections** (`model.section.midsurface`). From what Midsurface reports, make one set and one shell section per wall thickness (`Mid_t3mm`, `Mid_t4mm`), all of one material. A drafted wall takes its mean thickness and is warned about. A wall whose thickness varies without a draft gets a set and no section, and is named. Faces of the solid no surface stands for are named too. It reads Midsurface's reply only and changes nothing in Midsurface itself.\n- After Midsurface, the Stages dock leads to Quad Surface Mesh and then to Midsurface Sections.\n- `geometry.open` suggests Midsurface, with the reason, for a part with at most four bodies where half or more of the surface lies on clear walls at least ten times wider than thick (the thin-plate range, Ventsel & Krauthammer, *Thin Plates and Shells*, 2001, §1.1).\n\n@jyviko, this sits next to your Midsurface work, so I'm asking before opening a PR. Is this wanted, and does building on Midsurface's reported walls (thickness, faces, tapered or varying) fit how you see that reply evolving? We have it ready on a branch, with tests and a census of 14 thin parts: 11 reach sections in one step, and every element gets one.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T12:34:32Z",
+    "labels": [
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2318"
+  },
+  {
+    "number": 2316,
+    "title": "view: elements can't be coloured by section, and support symbols overlap on shell edges",
+    "body": "## What happens\n\n1. **Sections can't be seen.** The view colours element faces by element type only. After Midsurface, a shell model has one section per wall thickness, made by hand or in one step. A wall left without a section, or given the wrong thickness, can't be told from the others in the view. It shows up only when the solve refuses it, or not at all when the thickness is merely wrong.\n2. **Support symbols pile up.** On a shell edge or along a base plate, the clamp symbols of a support overlap into one band. Thinning keeps one symbol per grid cell, so two neighbours on either side of a cell boundary can sit side by side.\n\n## Expected\n\n1. A way to colour the elements by their section, with a key that names each section (its kind and thickness) and counts the elements with none, standing out in a warning colour.\n2. Support symbols kept at least a symbol's width apart.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T12:33:16Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2316"
+  },
+  {
+    "number": 2314,
+    "title": "view: supports and loads on CAD faces, edges and vertices are not drawn until the model is meshed",
+    "body": "## What happens\n\nA support or a load on a set of CAD faces, edges or vertices is drawn only once the model has a mesh. Before meshing, the view shows the bodies with no symbol at all, even though the supports and loads are defined on the geometry. A user can't check the setup (which face is held, where the load acts and in which direction) until after choosing and running a mesher. If the setup is then wrong, the mesh is made for nothing. An agent working through `view.image.save` sees the same empty picture.\n\n## Steps\n\n1. Open any CAD part (`geometry.open`).\n2. Make a set on a face (`model.set.create` with `geometry: [{body, face}]`), add a fixed support on it, and add a force on another face.\n3. Look at the view, or save a picture: no symbols. Mesh it, and the symbols appear.\n\n## Expected\n\nThe symbols are drawn where they act, on the CAD faces, edges and vertices, as soon as they are defined. After meshing they are drawn on the mesh nodes as today.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2026-12-31T12:32:01Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2314"
+  },
+  {
     "number": 2313,
     "title": "Results along beam members: force diagrams, bent shape and section stress (#1306)",
     "body": "### Current behaviour\n\nA solved frame gives the forces at each element's ends and nothing along a member:\n\n- There is no list or diagram of axial force, shear, torque and bending moment along a member. A moment that peaks between two nodes is not shown anywhere: a simply supported beam in one element under its own weight reports zero moment at both ends.\n- The deformed shape is a straight stick between the moved nodes, so that same beam shows no sag.\n- There is no stress in a beam's section, so no factor of safety for a frame.\n\n### What you need and why\n\nThis is what frames are designed to, and the \"results\" row of the plan in #1306 (N/V/T/M diagrams and section stress). I have it working, in four parts that can each be reviewed alone:\n\n1. **A table of the forces along members**, exact between the nodes, with a CSV file (`results.beam.diagram`).\n2. **The deformed shape bends** as the solution does.\n3. **Diagrams on the members**, or the members in colour (`results.beam.show`), in the window, in pictures and in saved views.\n4. **The normal stress in the sections** and the factor of safety against yield (`results.beam.stress`). Shear and torsion are left out, and it says so, until shear is defined as asked in #1306.\n\n| Diagrams | Share of yield |\n|---|---|\n| ![](https://raw.githubusercontent.com/Wookie1974/fieldcraft/7b3495848242ac71be23fc993e89ae7fe4fe3a3d/diagrams.png) | ![](https://raw.githubusercontent.com/Wookie1974/fieldcraft/7b3495848242ac71be23fc993e89ae7fe4fe3a3d/utilisation.png) |\n\n### Expected behaviour\n\nLinear static steps of `beam2` (exact between nodes) and `beam3` (values at the ends). Checked against statics and hand formulas: tip loads, line loads (q L²/8, q L²/12, q L²/24), a point load, a hinge, a curved member, each profile's section modulus, and a solid model of the same bar.\n\nNot part of it: nonlinear and explicit steps, stress from shear and torsion, load combinations (#1779), design code checks.\n\nIf somebody has started on this, tell me and I leave it to them. The signs follow the negative side of the cut in #1699 (`results.free_body`), so the two agree.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
