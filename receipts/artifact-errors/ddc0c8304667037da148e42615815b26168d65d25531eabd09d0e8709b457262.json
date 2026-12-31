@@ -1,0 +1,5 @@
+{
+  "status": "blocked",
+  "manifest": "manifests/fix/async-file-dialogs-683/b485880d04f0005232e9e24fc7f5cfbd79f12e3f/native-chooser.png.json",
+  "error": "gh: API rate limit exceeded for user ID 149442. If you reach out to GitHub Support for help, please include the request ID 938B:3202E5:1F8CC8D:308B9EC:6B3698E7 and timestamp 2026-12-31 18:03:19 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)\n"
+}
