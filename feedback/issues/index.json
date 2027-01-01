@@ -1,5 +1,17 @@
 [
   {
+    "number": 2389,
+    "title": "A kinematic coupling that meets a clamped edge locks its reference point when the part is turned",
+    "body": "**What happens.** A reference point is coupled to one side of a part (`kinematic`), and the part is clamped at the end that this side meets. Side and end share an edge, so the point can still turn about that edge. Along the axes it does. When the part stands at an angle to the axes and its nodes have 5 to 9 digits, as they do in a file, **the point does not turn at all. Nothing is said.**\n\n| Lowest frequency of a block, point with a mass on its side | |\n|---|---|\n| along the axes | 4,970 Hz |\n| turned by 30 degrees about X, node positions with 5, 6, 7 or 9 digits | **10,938 Hz** |\n| the same, positions with 12 or 17 digits | 4,970 Hz |\n\nWith a moment on the point the turn is 0 instead of 0.0023 in the test I will add.\n\n**The same with frictionless supports.** If the coupled side meets a frictionless support at an angle, the movements come out wrong too: 0.060 mm instead of 0.527 mm in one model, and the reactions are of the order of 10¹² N. Here the solve does warn that loads and reactions differ.\n\n**Who meets it.** Anybody who reads a mesh from a file, where the part does not lie along the axes, and ties a load or a mass to a face whose edge is held. Seen on develop f849ffb0.\n\n**Why.** Two nodes on the held edge already say everything about the point that the edge can say. The third says nothing new, but its place is off the line by its last digit, a hundred-millionth of a millimetre. What is left of its row is that tiny number, and the elimination takes it for a constraint: the point may not turn.\n\n**Cure.** A row of which nothing is left beside what was added up to give it (below 10⁻⁴, the limit that ties already have) is dropped after checking that it fits. I add this to #2386, which works on the same lines, with tests.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2027-01-01T16:15:39Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2389"
+  },
+  {
     "number": 2388,
     "title": "A tie of 20-node bricks beside an inclined symmetry plane is refused",
     "body": "**What happens.** Two parts of 20-node bricks are tied, and an inclined symmetry plane or a frictionless support runs through the tie. In about one of four models the solve is refused, already in a plain linear step:\n\n> tie `t` conflicts with boundary condition `sy`: they hold the same nodes almost alike (a node secondary in two ties, or two ties on one interface), which over-constrains the model; keep one of them there\n\nThere is one tie and one interface, and the model is right. The advice is wrong too: without the plane the sector is no longer a sector.\n\n**Who meets it.** Anybody who cuts a round part with glued layers to a sector of 30, 45 or 60 degrees, or has a half model that does not lie along the axes.\n\n**How to see it.** Two blocks of 2 × 2 and 3 × 3 hex20 elements, tied, symmetry on two planes at 45 degrees to the axes, pressed from above. I tried ten meshes at angles of 30, 45, 60 and 90 degrees between the planes, as symmetry and as frictionless supports, along the axes and turned by 20 degrees: 39 of 160 were refused on develop 24a0926a. With hex8, tet4 and tet10 none.\n\n**Why.** On a plane along the axes the tied node's direction is a prescribed value. Its third tie row nearly repeats what the plane says and is dropped (#540, #544). An inclined plane is not a prescribed value but a constraint, so the same near repeat is taken for two ties on one node (#389) and refused.\n\n**Cure.** Treat both planes alike. The second commit of #2386 does that.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
@@ -3022,6 +3034,20 @@
     ],
     "assignees": [],
     "url": "https://github.com/tangency-labs/fieldcraft/issues/1873"
+  },
+  {
+    "number": 1872,
+    "title": "Welding Simulation Module (Standalone Solver + SolidCraft Integration)",
+    "body": "### Current behaviour\n\nMarkdown\nCurrently, there is no dedicated welding simulation workflow in FieldCraft or SolidCraft. Standard general-purpose CFD/FEA setups do not cover welding-specific physics out of the box—such as moving arc heat sources, heat transfer with phase change, molten pool dynamics, and shielding gas flow.\n\nAdditionally, there is no standardized way to connect an external, standalone welding simulation engine to the weld structures/paths created in SolidCraft without tightly coupling the solver to the core CAD codebase.\n\n### What you need and why\n\nI am developing a custom, standalone welding simulation engine and would like to propose an **Epic** for integrating it with FieldCraft and SolidCraft via a decoupled adapter architecture.\n\n### Goal\nAllow users to select welds created in SolidCraft, configure process parameters, run a welding simulation in the background, and visualize results (temperature fields, cooling rates, weld pool geometry, thermal history) inside the viewport—without risking instability or breaking during major SolidCraft patches.\n\n### Proposed Architecture (Decoupled)\n* **Standalone Core Engine (Solver):** Runs as an external CLI tool or local background process. Handles meshing, physics (arc heat source, conduction/convection/radiation, phase change, molten pool dynamics, shielding gas flow), and outputs result fields.\n* **Thin Adapter / Plugin Layer:** Extracts geometry, material assignments, and weld paths from SolidCraft, packages them into a standardized **Data Contract** (e.g., `job.json` + mesh/STEP), launches the solver asynchronously, and returns visualization data (e.g., VTK / vertex colors / heatmaps).\n\n### Proposed Milestones (MVP → Advanced)\n- [ ] **Phase 1: Data Contract & Export** — Define a stable JSON schema for weld jobs: part geometry, weld trajectory (spline/points + torch orientation vector), process type (MAG/TIG/etc.), parameters (current, voltage, travel speed, gas flow), and material thermophysical properties.\n- [ ] **Phase 2: Standalone Solver Execution** — Trigger the external solver asynchronously without freezing the UI, with progress updates, logs, and cancellation.\n- [ ] **Phase 3: Result Visualization** — Import thermal field output back into the viewport and display animated temperature distribution (`°C` legend, time slider, multi-pass playback).\n- [ ] **Phase 4: Advanced Physics (Post-MVP)** — Molten pool dynamics (Marangoni effect, electromagnetic forces), shielding gas flow & arc coupling, optional thermo-mechanical distortion preview.\n\n### Open Questions for the Team\n1. **Weld Data Structure:** How are welds currently represented internally (spline/edge references, bead solids, metadata attributes)? Can we read the torch trajectory and orientation vector?\n2. **Plugin / Extension API:** What is the preferred way to hook an external solver/plugin into FieldCraft/SolidCraft (C++, Rust, Python, CLI bridge, etc.)?\n\n### Expected behaviour\n\n_No response_\n\n### Pictures\n\n<img width=\"1917\" height=\"1077\" alt=\"image\" src=\"https://github.com/user-attachments/assets/a5467639-1ece-4794-b1d4-c42de8e5a234\" />\n\n### References\n\n_No response_",
+    "state": "open",
+    "updated_at": "2026-12-26T17:40:54Z",
+    "labels": [
+      "enhancement",
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/1872"
   },
   {
     "number": 1872,
