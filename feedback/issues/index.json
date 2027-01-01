@@ -1,5 +1,18 @@
 [
   {
+    "number": 2362,
+    "title": "Results tables cut their numbers short (\"5.…\") in a narrow panel",
+    "body": "**What happens.** In the right panel's tables (a *Probe* of several nodes, the reaction sums, a reply's list), every column gets an equal share of the panel. A number longer than its share is cut with an ellipsis. A course reader probing a bracket saw movements as \"-…\", \"5.…\" and \"0.…\", and could not read the 0.005305 mm the exercise asks for. They had to export a CSV to see it.\n\n**Smallest case.** A table of a node number and four values in a 160 px wide panel: \"-0.0053052\", \"5.3052e-3\", \"0.00530517\" and \"42.3917\" all come out cut.\n\n**Expected.** A number is never cut. A column is at least as wide as its widest cell. Where the columns do not fit, the table scrolls sideways (the UI kit already supports this), with the rows' names held at the left.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2027-01-01T07:10:23Z",
+    "labels": [
+      "area:ui",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2362"
+  },
+  {
     "number": 2360,
     "title": "Results: the node card and the Reactions table keep the last solve's numbers after a new solve",
     "body": "**What happens.** After a second solve, the node card of a probed node and the *Reactions* table still show the first solve's numbers. Neither carries a mark. The legend beside them has the new numbers.\n\nTwo course readers found it on develop 24a0926a, and we reproduced it:\n- **Changed load.** The cantilever sample: solve, click the tip node, press *Reactions*. Change the load from 1,000 to 500 N and solve again. The node card still says 0.8364 mm under \"Solved final state\" while the legend shows 0.418. The *Reactions* table still says 1,000 N.\n- **Changed mesh.** Mesh a part again finer and solve. The *Reactions* table still says \"floor (2,383 nodes)\", the old mesh's count. Pressing *Reactions* again gives 4,197 nodes.\n\nBoth are numbers a user reads as the new result. They are not.\n\n**Why.** The window reads the probe and the reaction sums again only when the display units change (`follow_units`). After an edit or a solve it keeps them as they were.\n\n**Expected.** After every change of the model or its results, they are read again:\n- a probe of an out-of-date result closes, as a failed probe does;\n- the reaction sums are of the new solve;\n- between the edit and the new solve, the reaction sums say they are stale, as the legend does.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
