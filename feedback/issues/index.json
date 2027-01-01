@@ -1,5 +1,18 @@
 [
   {
+    "number": 2385,
+    "title": "A nonlinear step cannot continue from another when a tie meets a symmetry plane",
+    "body": "**What happens.** Two parts are tied and a symmetry plane runs through the tie. The first nonlinear static step solves. A second step that continues from it (`continues_from`) is refused:\n\n> tie `t` contradicts the prescribed values (boundary conditions or couplings hold its nodes in a way it cannot follow)\n\nNothing contradicts: the same supports and the same tie held in the step before. It happens with hex8, hex20 and tet10 whenever the meshes differ, in all 18 combinations I tried, on develop 24a0926a. Without the symmetry planes, or in one step, it solves.\n\n**Who meets it.** Anybody who tightens first and loads next on a half or quarter model with glued parts. I met it on a quarter of a pipe flange.\n\n**How to see it.** Two blocks of 3 × 3 and 2 × 2 elements, tied; symmetry at x = 0 and y = 0 on both; step 1 pushes the top down, step 2 continues and adds a load.\n\n**Why.** Where a tied node is held by the symmetry plane, its tie row is dropped, rightly (#540, #544), and is then off by a small remainder. `reduction_from` measures every row from the displacements the step starts with, so in the second step that remainder becomes a value to reach. The check of the dropped row sees it beside held values of zero and calls it a contradiction.\n\n**Cure.** Ties act in every step, so the step before ended on them as well as the method allows. Their rows need no new value: the increment follows the tie, and the remainder stays what it was. A pull request with a test follows.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2027-01-01T11:27:11Z",
+    "labels": [
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2385"
+  },
+  {
     "number": 2384,
     "title": "macOS: fieldcraft-cli works in the terminal after installing the app, as in SolidCraft",
     "body": "### Current behaviour\n\nAfter installing FieldCraft from the DMG, `fieldcraft-cli` does not work in the terminal. It needs its full path, `/Applications/FieldCraft.app/Contents/MacOS/fieldcraft-cli`. The `.deb` and `.rpm` packages do put it in `/usr/bin`.\n\n### What you need and why\n\nI run scripts with `fieldcraft-cli` and connect AI agents to it. With SolidCraft I can type `solidcraft-cli`, because the app makes a link to it.\n\n### Expected behaviour\n\nThe same as SolidCraft, on macOS only:\n\n- At launch, FieldCraft makes a link to its `fieldcraft-cli` in `/opt/homebrew/bin` or `/usr/local/bin`, when one of them is writable. It shows nothing.\n- The Help menu has \"Install fieldcraft-cli command\". It makes the same link, and asks for an administrator password when that is needed.\n- A link to a moved or older FieldCraft is renewed. Any other file or link with that name is never replaced.\n- Nothing happens when `fieldcraft-cli` is already on the PATH from somewhere else.\n- A run driven by automation (`--control`) makes no link.\n\n### References\n\nSolidCraft does this in `crates/ui-egui/src/cli_link.rs`, with tests (v0.72.0, MIT OR Apache-2.0). I have only read that code.\n\nI would like to make this change, with its tests, if that is all right.\n",
