@@ -1,5 +1,29 @@
 [
   {
+    "number": 2367,
+    "title": "The view can show an earlier result, and the progress card cuts its text",
+    "body": "### Problem\n\n**The view can keep showing an earlier result.** After the result, field or frame on show changes twice before the next picture, the view may go on drawing the earlier one. `ui.render` after a few `results.*` commands hits it often: the reply names the new step and the picture shows the old one.\n\nThe scene and the symbol layer decide whether to redraw by comparing the plot's memory address, and a new plot can be given the address of the one drawn last.\n\n**The progress card cuts its text.** While a job runs the card can read \"So…\" for \"Solving…\": a line that grows is cut to the width the card had before.\n\n### Proposed\n\n- Count the plots as they are built and compare the count, which is never reused.\n- Let the progress card ask for the width its line needs, up to the window's.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
+    "state": "open",
+    "updated_at": "2027-01-01T08:36:55Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2367"
+  },
+  {
+    "number": 2366,
+    "title": "Contours with smooth colours",
+    "body": "### Problem\n\nContours are drawn in flat bands only. Bands are good for reading a value off the legend, but a stress that varies gently shows as a few wide steps, and where the peak lies inside the top band cannot be seen.\n\n### Proposed\n\n- **Colours: Smooth** in the Results panel, beside the number of intervals: the colours run into each other and the legend becomes a gradient with the same ticks. Bands stay the default.\n- `smooth` on `results.contour`, kept with saved views and used by headless pictures and MCP.\n- Only the drawing changes: values, range, extremes and probes stay as they are, and nothing is averaged that was not before.\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
+    "state": "open",
+    "updated_at": "2027-01-01T08:36:55Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2366"
+  },
+  {
     "number": 2365,
     "title": "Curved members of straight beams show gaps, and stress that jumps at every node",
     "body": "### Problem\n\nAn arc meshed with straight two-node beams is solved as one connected member, but its results are read and drawn as if it were separate straight pieces:\n\n- **Gaps.** Each element's section is extruded square to its own chord, so a wedge is open on the outside of every node and the sections overlap on the inside.\n- **Jumps in the forces and the stress.** N, V and T are given in each element's own axes. Where an arc is bent out of its plane, the torque jumps by M sin θ at every node that turns by θ. An open section is weak in torsion, so its von Mises stress jumps with it.\n- **A low peak.** At the end of the arc the cut leans from the arc's true direction by half a turn. On an I-section frame with 7.5° elements the peak reads 260 MPa; the value it converges to is 300 MPa.\n\nNothing is wrong with the connection or the solution: the nodes are shared and the displacements and reactions do not change.\n\n### Proposed\n\nWhere one element continues another with a small turn (up to 15°), cut both square to the curve: the mean of the two directions, which for equal chords of a circle is its tangent exactly. The same cut goes to the drawing, `results.beam.diagram`, the beam stress tables and plots. Corners, branches and loads keep their real jumps.\n\nPeak von Mises stress of that frame as its arcs are refined:\n\n| Turn at each node | Square to each chord | Square to the arc |\n|---|---|---|\n| 15° | 228 MPa | 307 MPa |\n| 7.5° | 260 MPa | 302 MPa |\n| 3.75° | 279 MPa | 300 MPa |\n| 1.9° | 289 MPa | 300 MPa |\n\nThe pictures are of the frame as first meshed (7.5° elements, slightly different straight members), so their peaks differ a little from the table's.\n\n![The same arch before and after](https://raw.githubusercontent.com/smathles/fieldcraft/issue-media/beams/curve-before-after.png)\n\n_AI-assisted (Claude Code), on behalf of @smathles._\n",
