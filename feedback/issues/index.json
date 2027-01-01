@@ -1,5 +1,17 @@
 [
   {
+    "number": 2388,
+    "title": "A tie of 20-node bricks beside an inclined symmetry plane is refused",
+    "body": "**What happens.** Two parts of 20-node bricks are tied, and an inclined symmetry plane or a frictionless support runs through the tie. In about one of four models the solve is refused, already in a plain linear step:\n\n> tie `t` conflicts with boundary condition `sy`: they hold the same nodes almost alike (a node secondary in two ties, or two ties on one interface), which over-constrains the model; keep one of them there\n\nThere is one tie and one interface, and the model is right. The advice is wrong too: without the plane the sector is no longer a sector.\n\n**Who meets it.** Anybody who cuts a round part with glued layers to a sector of 30, 45 or 60 degrees, or has a half model that does not lie along the axes.\n\n**How to see it.** Two blocks of 2 × 2 and 3 × 3 hex20 elements, tied, symmetry on two planes at 45 degrees to the axes, pressed from above. I tried ten meshes at angles of 30, 45, 60 and 90 degrees between the planes, as symmetry and as frictionless supports, along the axes and turned by 20 degrees: 39 of 160 were refused on develop 24a0926a. With hex8, tet4 and tet10 none.\n\n**Why.** On a plane along the axes the tied node's direction is a prescribed value. Its third tie row nearly repeats what the plane says and is dropped (#540, #544). An inclined plane is not a prescribed value but a constraint, so the same near repeat is taken for two ties on one node (#389) and refused.\n\n**Cure.** Treat both planes alike. The second commit of #2386 does that.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n",
+    "state": "open",
+    "updated_at": "2027-01-01T13:29:42Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2388"
+  },
+  {
     "number": 2385,
     "title": "A nonlinear step cannot continue from another when a tie meets a symmetry plane",
     "body": "**What happens.** Two parts are tied and a symmetry plane runs through the tie. The first nonlinear static step solves. A second step that continues from it (`continues_from`) is refused:\n\n> tie `t` contradicts the prescribed values (boundary conditions or couplings hold its nodes in a way it cannot follow)\n\nNothing contradicts: the same supports and the same tie held in the step before. It happens with hex8, hex20 and tet10 whenever the meshes differ, in all 18 combinations I tried, on develop 24a0926a. Without the symmetry planes, or in one step, it solves.\n\n**Who meets it.** Anybody who tightens first and loads next on a half or quarter model with glued parts. I met it on a quarter of a pipe flange.\n\n**How to see it.** Two blocks of 3 × 3 and 2 × 2 elements, tied; symmetry at x = 0 and y = 0 on both; step 1 pushes the top down, step 2 continues and adds a load.\n\n**Why.** Where a tied node is held by the symmetry plane, its tie row is dropped, rightly (#540, #544), and is then off by a small remainder. `reduction_from` measures every row from the displacements the step starts with, so in the second step that remainder becomes a value to reach. The check of the dropped row sees it beside held values of zero and calls it a contradiction.\n\n**Cure.** What the free nodes of a dropped row moved before the step is not for the held ones to make up for, so the check leaves it out. Pull request #2386 does that, with tests.\n\n_AI-assisted (Claude), on behalf of @Wookie1974._\n\n",
