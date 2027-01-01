@@ -1,5 +1,42 @@
 [
   {
+    "number": 2413,
+    "title": "Navigation: turn on Two-finger scroll pans by default, as in SolidCraft",
+    "body": "\"Two-finger scroll pans\" in Settings › Navigation is off by default. I propose to turn it on, as in SolidCraft.\n\n- With it off, two fingers on a trackpad zoom, and pinching zooms as well. A trackpad then has no gesture that pans.\n- With it on, two fingers pan and pinching zooms. The mouse wheel keeps zooming.\n- SolidCraft has the same setting, and there it is on by default.\n\n#1300 kept it off so that the defaults did not change with that work. It also says that FieldCraft should navigate like SolidCraft.\n\nThe change is one default in `NavSettings`, `trackpad_pan`. A saved preferences file already holds the setting, so this would only change new installations.\n",
+    "state": "open",
+    "updated_at": "2027-01-01T22:28:08Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2413"
+  },
+  {
+    "number": 2412,
+    "title": "A right drag in the view opens the right-click menu when the button is let go",
+    "body": "Turning or moving the view with the right mouse button opens the right-click menu when the button is let go.\n\n### Steps\n\n1. Open a model, for example the cantilever sample.\n2. Drag with the right button in the view.\n3. Let the button go inside the view.\n\n### What happens\n\nThe view pans or orbits, as the mouse mapping says. When the button is let go, the menu with \"Create set from selection…\" and \"Select faces\" opens.\n\n### What I expect\n\nThe menu opens only on a right-click without a drag.\n\n### Cause\n\n`context_menu` in `crates/ui-egui/src/viewport.rs` asks the kit's `Menu::context_active`. It opens on every release of the right button inside the view that was also pressed there, however far the pointer moved in between.\n\nFieldCraft 0.11.0 on macOS; the code on `develop` is the same.\n",
+    "state": "open",
+    "updated_at": "2027-01-01T22:28:06Z",
+    "labels": [
+      "area:ui",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2412"
+  },
+  {
+    "number": 2411,
+    "title": "Settings › Navigation: the boxes of the mouse buttons are cut off, and the held key cannot be chosen",
+    "body": "In Settings › Navigation, the drop-down boxes of the mouse buttons run past the right edge of the page, and the boxes for the held key cannot be reached.\n\n### Steps\n\n1. Open Settings › Navigation.\n2. Look at the rows \"Left drag\" to \"Side button (forward) drag\".\n\n### What happens\n\n- From \"Middle drag\" on, the right end of each box is cut off.\n- Each row has a second box for the key to hold (Shift, Ctrl/Cmd or Alt/Option). It is outside the page, so the key cannot be chosen there.\n- The other drop-down boxes in Settings are as wide as the page, also for short options such as \"Home\", \"Fit\" and \"Off\".\n\n### What I expect\n\nBoth boxes fit in the row, as on SolidCraft's Navigation page, where the button, its action and the held key are three columns. The other boxes are only as wide as their options need, as SolidCraft's are.\n\n### Cause\n\n`button_rows` in `crates/ui-egui/src/settings_navigation.rs` puts two `kit::dropdown` boxes in one `ui.horizontal`. Each box takes the full width that is left, so the first one pushes the second out.\n\nFieldCraft 0.11.0 on macOS; the code on `develop` is the same.\n",
+    "state": "open",
+    "updated_at": "2027-01-01T22:28:05Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2411"
+  },
+  {
     "number": 2405,
     "title": "lbm: a duct with a uniform inlet runs away above a cell Reynolds number of about 30 (hybrid collision, Vreman)",
     "body": "Air in a straight square duct, uniform velocity inlet, pressure outlet, no-slip walls, `collision: \"hrr\"`, `sigma: 0.99`, Vreman 0.18, `inlet_ramp` of 2.5 sound periods, lattice speed 0.05, CPU, develop 816c2382. Duct 7.5 widths long. Re is on the width and the mean speed. Reference: laminar developing flow, Muzychka & Yovanovich 2009 with Shah & London's friction; the drop is the mean pressure of the first cell layer less the last.\n\n| Re | cells across | cell Re | result |\n|---|---|---|---|\n| 319 | 12 | 27 | runs, drop +59 %, still swings by a fifth |\n| 532 | 24 | 22 | runs, drop +21 % |\n| 532 | 12 | 44 | unstable at step 4480 |\n| 1064 | 12 | 89 | unstable at step 3277 |\n| 1064 | 24 | 44 | unstable at step 5712 |\n\nWhat was changed, one at a time, at 12 cells:\n\n| Change | Re 532 | Re 1064 | Re 2129 |\n|---|---|---|---|\n| outlet `convective` | unstable | unstable | unstable |\n| outlet `characteristic` | unstable | unstable | |\n| obstacle walls `halfway` or `interpolated`, or the box's own faces | | all unstable, same step | |\n| lattice speed 0.1 (longer time step) | | unstable | |\n| `regularized`, two relaxation times, `sigma: \"dynamic\"` | | unstable | |\n| Smagorinsky 0.1 | | runs, +224 %, still swings | |\n| `sigma: 0.9` | +97 % | +156 % | +245 % |\n| `sigma: 0.97`, `trace_bulk_one` | +54 % | +86 % | +139 % |\n| the same, 16 cells | +38 % | +60 % | |\n| the same, 24 cells | | +36 % | |\n| `parabolic` inlet (against developed flow) | +5 % | +62 % | about 6 times |\n| `parabolic` inlet, 16 cells | 0 %, still swings | +16 %, still swings | |\n| `parabolic` inlet, 24 cells | | unstable at step 1034 | unstable at step 880 |\n\nLikely, not proved: the corner where the full inlet speed meets the wall. The parabolic profile is zero there and survives longer. Much of the excess sits in the first cells: at Re 1064 and 12 cells with `sigma: 0.97`, the first two and a half cells carry 0.73 of 2.28 dynamic pressures.\n\nQuestions:\n1. Is there a known inlet for this, for example a uniform inlet whose speed falls to zero over the cells beside a wall? I have not tried one.\n2. The error says \"lower the time step\". At a fixed viscosity that lowers τ. Should it advise finer cells first when τ is close to ½?\n3. Should `setup` warn on the cell Reynolds number for the regularised collisions, as it does for two relaxation times?\n\nI can send the small program that made these runs, and I'd take the change once a direction is agreed.\n\nWritten with [Claude Code](https://claude.com/claude-code).\n",
