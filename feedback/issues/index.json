@@ -1,5 +1,32 @@
 [
   {
+    "number": 2382,
+    "title": "macOS: a menu bar with Settings…, as in SolidCraft",
+    "body": "### Current behaviour\n\nOn macOS, the FieldCraft menu in the menu bar has no Settings… entry. FieldCraft has no code of its own for the menu bar (`develop` at 24a0926a).\n\n### What you need and why\n\nMac applications have Settings… in the menu with the application's name, with Cmd+, next to it. SolidCraft has a full menu bar with it, and I would like FieldCraft to work the same way.\n\n### Expected behaviour\n\nThe same menu bar as SolidCraft, with the entries that FieldCraft has:\n\n- **FieldCraft:** About, Settings… (Cmd+,), Services, Hide, Hide Others, Show All and Quit (Cmd+Q).\n- **File:** the entries of the File menu in the app bar, with their shortcuts.\n- **Edit:** the system's entries, such as Undo, Cut, Copy and Paste.\n- **Window:** the system's entries, such as Minimize and Zoom.\n- **Help:** the entries of the Help menu in the app bar.\n\nEach entry does the same as its counterpart in the window. Windows and Linux do not change.\n\n### References\n\nSolidCraft's UI kit contains the menu bar, in `solidcraft_ui_kit::window_chrome::native_menu`. SolidCraft fills it in `apps/solidcraft/src/native_menu.rs`. Both are in v0.72.0, the version FieldCraft uses now. I have only read that code and not built it.\n\n#2380 asks for the Cmd/Ctrl+, shortcut itself on all platforms. I would like to make this change as well, in its own pull request, if that is all right.\n",
+    "state": "open",
+    "updated_at": "2027-01-01T11:00:08Z",
+    "labels": [
+      "enhancement",
+      "area:ui",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2382"
+  },
+  {
+    "number": 2381,
+    "title": "EM: a lumped port on a sheet inside the model, with the field on both its sides",
+    "body": "### Current behaviour\n\nA `lumped_port` must lie on the model's boundary, with the field on one side only. On faces inside the mesh, `solve.driven` refuses it:\n\n> port `…`: element faces inside the model (on two tetrahedra); a port is a face of the model's boundary\n\nTo feed an antenna across its gap, the gap has to be left out of the mesh as a block, with the port on one of its sides and magnetic walls on the others.\n\n### What you need and why\n\nA port on a flat sheet in the middle of the gap, with air on both sides. It can then be centred, and the gap is modelled as it is. #1795 left this out and expected the half-wave dipole to need it.\n\nOn the dipole of #2328, a port on the side of the gap makes the pattern lopsided. Directivity at θ = 90° against a thin wire's, on the same mesh planes:\n\n| Feed | φ = 0° (the port's side) | φ = 180° |\n|---|---|---|\n| Port on the side of the gap | +2.48 % | +3.56 % |\n| Sheet in the middle of the gap | +3.05 % | +3.04 % |\n\nThe sheet removes the difference between the two sides. It does not change the average.\n\n### Expected behaviour\n\nA `lumped_port` is accepted on faces inside the model, with the same parameters and results.\n\n- **Theory:** the port is already a resistive sheet of Z_s = R w / l. Inside the model E_t is the same on both sides and n × (H₂ − H₁) = J_s = E_t / Z_s (Pozar §1.3 and Ohm's law), so the sheet adds the same term as on the boundary, once.\n- **Faces:** the set may name them from either side or from both.\n- **Both sides count** for the warning that the port is not small against the wavelength, and for the refusal on a matched layer.\n- **Unchanged:** the other checks (a flat rectangle, its ends on conductors, not shorted, shared with no other port), ports on the boundary, and waveguide ports, which still have to be on the boundary.\n\n### Verification\n\nA sheet across the middle of a matched parallel-plate line is three ports in shunt: S_qp = 2√(Y_q Y_p) / ΣY − δ_qp, with the phase of each half of the line (Pozar §4.3). Checked with the same medium on both sides and with two different ones.\n\n### Not in this issue\n\nPorts on a curve or off the coordinate planes, and a reactance beside R.\n\nI have this working and will open a PR. Could it be assigned to me?\n\nRelated: #1795, #2328, #2348.\n",
+    "state": "open",
+    "updated_at": "2027-01-01T10:51:47Z",
+    "labels": [
+      "enhancement",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2381"
+  },
+  {
     "number": 2380,
     "title": "Settings: open with Cmd/Ctrl+, as in SolidCraft",
     "body": "### Current behaviour\n\nCmd+, (Ctrl+, on Windows and Linux) does nothing. Settings opens from the gear in the app bar and from Help › Settings…. Seen in 0.11.0 on macOS, and `develop` (24a0926a) has no shortcut for it in `ModelApp::shortcuts`.\n\n### What you need and why\n\nCmd+, opens the settings in nearly every Mac application, and it does so in SolidCraft (`Key::Comma` in `crates/ui-egui/src/toolbar.rs`).\n\n### Expected behaviour\n\n- Cmd/Ctrl+, opens Settings at the page it last showed, like the gear does.\n- It works on the start page too, next to Cmd/Ctrl+O, +S and +N.\n- It does nothing while a text field has the keyboard, like the other shortcuts.\n\nI would like to make this change, with a test, if that is all right.\n",
