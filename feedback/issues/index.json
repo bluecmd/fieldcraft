@@ -3919,10 +3919,10 @@
   },
   {
     "number": 1560,
-    "title": "SolidCraft canary: v0.78.0 breaks FieldCraft",
-    "body": "The canary failed in step `geometry` (tag: `v0.78.0`).\n\nRun: https://github.com/tangency-labs/fieldcraft/actions/runs/52973200657\n\nLog tail:\n\n```text\nerror: rustc 1.99.1 is not supported by the following package:\n  scx-cadir-model@0.1.0 requires rustc 1.100\nEither upgrade rustc or select compatible dependency versions with\n`cargo update <name>@<current-ver> --precise <compatible-ver>`\nwhere `<compatible-ver>` is the latest version supporting rustc 1.99.1\n\n```\n",
+    "title": "SolidCraft canary: v0.79.0 breaks FieldCraft",
+    "body": "The canary failed in step `geometry` (tag: `v0.79.0`).\n\nRun: https://github.com/tangency-labs/fieldcraft/actions/runs/53148295371\n\nLog tail:\n\n```text\nerror: rustc 1.99.1 is not supported by the following package:\n  scx-cadir-model@0.5.0 requires rustc 1.100\nEither upgrade rustc or select compatible dependency versions with\n`cargo update <name>@<current-ver> --precise <compatible-ver>`\nwhere `<compatible-ver>` is the latest version supporting rustc 1.99.1\n\n```\n",
     "state": "open",
-    "updated_at": "2026-12-31T13:34:04Z",
+    "updated_at": "2027-01-01T14:02:40Z",
     "labels": [
       "solidcraft-canary"
     ],
