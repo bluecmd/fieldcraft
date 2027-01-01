@@ -1,5 +1,19 @@
 [
   {
+    "number": 2398,
+    "title": "New Step: a harmonic sweep starts with 1 point, which the step then refuses",
+    "body": "### Observed failure\n\nA harmonic step with only its required fields filled in is refused: \"invalid input: step `Sweep`: the frequency sweep 10..2000 needs at least 2 points, got 1\".\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`, then Steps ▸ Step, type Harmonic response.\n2. Name it Sweep, set the start to 10 Hz and the stop to 2000 Hz, and press Create.\n\n### Evidence\n\n<img width=\"588\" height=\"710\" alt=\"points-default\" src=\"https://github.com/user-attachments/assets/c01e23a0-b2f8-4cba-80c1-aabec495f379\" />\n\nPoints is filled in with 1 from the start. The message appears in Activity and at the very bottom of the form, out of sight until you scroll. The Points field itself is not marked.\n\n### Expected behaviour\n\nEither of these, with the message at the Points field:\n\n- Points is empty, and required when the start and the stop differ.\n- The form starts with a number that works for a sweep.\n\n### Investigation\n\nThe form copies the command's default (`one_point` in `steps.rs`), which is valid only when the start equals the stop. Too few points can also miss a resonance (#2211), so I leave the choice to you and have not changed anything.\n\nAI-assisted (Claude).\n\n### Version and platform\n\ndevelop 24a0926, Linux x86_64 (software Vulkan)",
+    "state": "open",
+    "updated_at": "2027-01-01T19:16:30Z",
+    "labels": [
+      "bug",
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2398"
+  },
+  {
     "number": 2397,
     "title": "Results: the Max or Min label runs under the Results card",
     "body": "### Observed failure\n\nThe value beside a Max or Min marker is cut off when the marker is near the cards on the right. In the default window this cuts the largest deflection of the cantilever sample.\n\n### Reproduction\n\n1. `fieldcraft --sample cantilever`, window 1400 × 900, then Solve.\n2. Contours ▸ Displacement Z, Home view.\n\n### Evidence\n\n<img width=\"574\" height=\"592\" alt=\"label-under-card\" src=\"https://github.com/user-attachments/assets/f90e9af4-9d44-4fd4-b5c5-4719c454b317\" />\n\nThe label reads \"Min -0.2418 m\". The rest is under the card.\n\n### Expected behaviour\n\nThe label goes left of its marker when there is no room before the card. It already does so at the window's edge, and the probe card already keeps clear of the cards.\n\n### Investigation\n\n`markers` in `results_panel.rs` keeps the labels inside the whole viewport, which goes on under the cards. The probe card is kept inside the part beside them.\n\nI have a fix with a test (`results_panel.rs` only) and can open the pull request if you agree.\n\nAI-assisted (Claude).\n\n### Version and platform\n\ndevelop 24a0926, Linux x86_64 (software Vulkan)",
