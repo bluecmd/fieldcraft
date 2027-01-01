@@ -1,5 +1,32 @@
 [
   {
+    "number": 2384,
+    "title": "macOS: fieldcraft-cli works in the terminal after installing the app, as in SolidCraft",
+    "body": "### Current behaviour\n\nAfter installing FieldCraft from the DMG, `fieldcraft-cli` does not work in the terminal. It needs its full path, `/Applications/FieldCraft.app/Contents/MacOS/fieldcraft-cli`. The `.deb` and `.rpm` packages do put it in `/usr/bin`.\n\n### What you need and why\n\nI run scripts with `fieldcraft-cli` and connect AI agents to it. With SolidCraft I can type `solidcraft-cli`, because the app makes a link to it.\n\n### Expected behaviour\n\nThe same as SolidCraft, on macOS only:\n\n- At launch, FieldCraft makes a link to its `fieldcraft-cli` in `/opt/homebrew/bin` or `/usr/local/bin`, when one of them is writable. It shows nothing.\n- The Help menu has \"Install fieldcraft-cli command\". It makes the same link, and asks for an administrator password when that is needed.\n- A link to a moved or older FieldCraft is renewed. Any other file or link with that name is never replaced.\n- Nothing happens when `fieldcraft-cli` is already on the PATH from somewhere else.\n- A run driven by automation (`--control`) makes no link.\n\n### References\n\nSolidCraft does this in `crates/ui-egui/src/cli_link.rs`, with tests (v0.72.0, MIT OR Apache-2.0). I have only read that code.\n\nI would like to make this change, with its tests, if that is all right.\n",
+    "state": "open",
+    "updated_at": "2027-01-01T11:06:24Z",
+    "labels": [
+      "enhancement",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2384"
+  },
+  {
+    "number": 2383,
+    "title": "The window opens at its last size and place, as in SolidCraft",
+    "body": "### Current behaviour\n\nFieldCraft opens its window centred at the default size at every start. A size or place that I chose is lost when I quit. I see no code that saves it in `develop` (24a0926a): `apps/fieldcraft/src/main.rs` sets `centered: true` and a fixed size.\n\n### What you need and why\n\nI want to set the window up once and find it the same way at the next start. SolidCraft does this.\n\n### Expected behaviour\n\n- FieldCraft saves the size and place of the main window when it quits, and opens there the next time.\n- The first start stays as it is now: centred, and fitted to a small monitor.\n- A saved place that is no longer on a screen, for example after a monitor is unplugged, is moved back into view.\n- A run driven by automation (`--control`) does not use or change the saved place.\n\n### References\n\nSolidCraft saves it on exit, with `persist_window` in `apps/solidcraft/src/own_runner.rs`. On Windows it moves a window that is out of reach back with `apps/solidcraft/src/window_fit.rs`. Both are in v0.72.0. I have only read that code.\n\nI would like to make this change, with a test, if that is all right.\n",
+    "state": "open",
+    "updated_at": "2027-01-01T11:06:22Z",
+    "labels": [
+      "enhancement",
+      "area:ui",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2383"
+  },
+  {
     "number": 2382,
     "title": "macOS: a menu bar with Settings…, as in SolidCraft",
     "body": "### Current behaviour\n\nOn macOS, the FieldCraft menu in the menu bar has no Settings… entry. FieldCraft has no code of its own for the menu bar (`develop` at 24a0926a).\n\n### What you need and why\n\nMac applications have Settings… in the menu with the application's name, with Cmd+, next to it. SolidCraft has a full menu bar with it, and I would like FieldCraft to work the same way.\n\n### Expected behaviour\n\nThe same menu bar as SolidCraft, with the entries that FieldCraft has:\n\n- **FieldCraft:** About, Settings… (Cmd+,), Services, Hide, Hide Others, Show All and Quit (Cmd+Q).\n- **File:** the entries of the File menu in the app bar, with their shortcuts.\n- **Edit:** the system's entries, such as Undo, Cut, Copy and Paste.\n- **Window:** the system's entries, such as Minimize and Zoom.\n- **Help:** the entries of the Help menu in the app bar.\n\nEach entry does the same as its counterpart in the window. Windows and Linux do not change.\n\n### References\n\nSolidCraft's UI kit contains the menu bar, in `solidcraft_ui_kit::window_chrome::native_menu`. SolidCraft fills it in `apps/solidcraft/src/native_menu.rs`. Both are in v0.72.0, the version FieldCraft uses now. I have only read that code and not built it.\n\n#2380 asks for the Cmd/Ctrl+, shortcut itself on all platforms. I would like to make this change as well, in its own pull request, if that is all right.\n",
