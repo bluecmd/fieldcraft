@@ -1,5 +1,18 @@
 [
   {
+    "number": 2402,
+    "title": "File menu: the Write Deck list is empty",
+    "body": "### What happens\n\nThe File menu in the app bar has a heading \"Write Deck\" with nothing below it.\n\n### Steps to reproduce\n\n1. Start FieldCraft with the cantilever sample.\n2. Open the File menu.\n\n### What you expected\n\nAbaqus Input, Nastran Deck and LS-DYNA Deck are listed below the heading.\n\n### Cause\n\nI read this in the code of `develop` at 24a0926a. `file_menu` in `crates/ui-egui/src/files.rs` lists the catalogue entries whose panel is \"Decks\". Since 27a01193 those entries have the panel \"File\", so none match.\n\nI can make this fix: select the entries on their command `deck.write`, with a test that every format is listed.\n\n### Version\n\nFieldCraft 0.11.0 on macOS.\n",
+    "state": "open",
+    "updated_at": "2027-01-01T20:10:45Z",
+    "labels": [
+      "area:io",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2402"
+  },
+  {
     "number": 2399,
     "title": "mesh.tet.generate: tet10 joined across a small gap or overlap is cracked at every mid-side node, and says \"apart\"",
     "body": "## What happens\n\nTwo blocks, one standing on the other but 0.02 mm above it (or 0.05 mm into it), meshed with `mesh.tet.generate` at `\"order\": \"quadratic\"`. The tet4 mesh of the same pair is joined: `interfaces` says `merged`, and `mesh.check.duplicates` finds no crack. With tet10 the pair is not joined:\n\n- The corner nodes on the touching face are shared, but each body places the mid-side nodes of those edges on its own face. Across the gap those lie 0.02 mm apart, so every element face there is cracked at its three mid-side nodes.\n- `interfaces` says `apart`, with the reason \"their tessellations touch, but no element face of either lies on one of the other: they meet along an edge…\". That is not what happened.\n- `warnings` is empty.\n\nA solve then treats the two bodies as connected only at the corner nodes.\n\nExample (mm): A is a box 60 × 40 × 10 at the origin. B is a box 30 × 20 × 8 at (15, 10, 10.02). `mesh.tet.generate {\"size\": 8, \"order\": \"quadratic\"}`.\n\n## How often\n\nIn a random meshing study (200 parts, every route at two sizes), this happened on 30 of the 40 tet10 meshes of gapped or overlapping pairs. Their tet4 meshes were joined. Pairs that touch exactly are not affected: there the two bodies' mid-side nodes coincide and merge.\n\n## Cause\n\n`cells::interfaces::matching` merges nodes that coincide within 1e-7 of the diagonal, then compares element faces by all their nodes. With the corners merged but the mid-side nodes 0.02 mm apart, no six-node face matches, and the meeting is classed `apart`.\n\n## Fix\n\nAfter the coincident merge, a mid-side node is mapped onto the other side's mid-side node when both sit on one edge, that is, when the edge's two corners are the same nodes on both sides. It is only mapped if the two mid-side nodes lie within a tenth of the edge's length of each other, so a folded edge is never pulled over. The same holds for hex20 faces (eight nodes). PR to follow.\n\n_AI-assisted (Claude Code) on behalf of @Wookie1974._\n",
