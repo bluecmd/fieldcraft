@@ -1,5 +1,31 @@
 [
   {
+    "number": 2449,
+    "title": "solver: a rotational dashpot on a fully pinned joint gives wrong harmonic and implicit dynamic results",
+    "body": "Found in the review of #2375, which adds beam end releases. It is only on that branch (seen at b17961d3e), not on `develop`, and the fix is being made in that pull request. This issue keeps track of it.\n\n### What happens\n\nA rotational dashpot on a joint whose beams are all pinned can give wrong results in harmonic and implicit dynamic steps.\n\n### Steps\n\n1. Connect the pinned tip A of a beam to the tip B of another beam with a two-point rotational dashpot.\n2. Apply a harmonic moment at B only.\n3. A has no rotational stiffness, inertia or load of its own, so it should follow B without resisting it. Instead it is held, and the dashpot resists B.\n\n### Cause\n\nThe solver holds a joint rotation that nothing resists (`hold_loose`, `crates/solver/src/joint.rs`). It looks at the stiffness and the mass but not at the damping, so it adds an artificial stiffness to a rotation that a dashpot drives. The implicit dynamic step adds an artificial inertia as well.\n\nA two-equation example from the review (K = diag(0, 1000), M = diag(0, 1), c = 100, ω = 10, unit moment at B) gives an amplitude of 0.00111 without the hold and 0.00074 with an artificial stiffness of 1e6.\n\n### Expected\n\n- An automatic hold never changes the physical response: a rotation is held only when stiffness, mass and damping all leave it alone.\n- If a step cannot solve a rotation that has damping but no mass, it refuses and says why.\n- A test covers the steps above.\n\nFrom reading the code and the small example; it has not been run on a full model. Review comment: https://github.com/tangency-labs/fieldcraft/pull/2375#discussion_r5121043651\n\nWritten by Claude on behalf of Smathles. Beep Boop.\n",
+    "state": "open",
+    "updated_at": "2027-01-02T10:52:30Z",
+    "labels": [
+      "area:solver",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2449"
+  },
+  {
+    "number": 2448,
+    "title": "mesh.member.array: copies of a beam with released ends come out fully fixed",
+    "body": "Found in the review of #2375, which adds beam end releases. It is only on that branch (seen at b17961d3e), not on `develop`, and the fix is being made in that pull request. This issue keeps track of it.\n\n### What happens\n\n`mesh.member.array` on a beam with pinned or custom ends makes copies whose ends are fully fixed. The reply does not say that the releases were lost.\n\n### Steps\n\n1. Make a beam and pin one end with `model.beam.ends`.\n2. Array it with `mesh.member.array`.\n3. Look at the ends of the copies: they are fixed.\n\n### Why it matters\n\nA bay of pinned braces that is arrayed is then solved with rigid joints in the copies, so their deflections and moments are wrong, with no warning.\n\n### Cause\n\nThe command keeps only each source element's kind and nodes (`crates/engine/src/cmd/mesh.rs`) and creates the copies from those.\n\n### Expected\n\n- Each copy has the same releases as the beam it was copied from. The copies keep the node order, so the releases carry over unchanged.\n- A test arrays a beam with released ends and checks the copies.\n\nFrom reading the code; the steps have not been run. Review comment: https://github.com/tangency-labs/fieldcraft/pull/2375#discussion_r5121086742\n\nWritten by Claude on behalf of Smathles. Beep Boop.\n",
+    "state": "open",
+    "updated_at": "2027-01-02T10:52:27Z",
+    "labels": [
+      "area:mesh",
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2448"
+  },
+  {
     "number": 2446,
     "title": "Settings › 3D Mouse: an unlisted 3Dconnexion device shows a general name",
     "body": "Settings › 3D Mouse shows \"3Dconnexion device\" for a 3Dconnexion 3D mouse whose product id is not in FieldCraft's table, also when the device gives a name itself.\n\n### Steps\n\n1. Connect a 3Dconnexion 3D mouse that is not in the table of `crates/spacemouse-hid/src/ids.rs`. Mine is 256f:c63a, over Bluetooth.\n2. Look at the device in Settings › 3D Mouse.\n\n### What happens\n\nThe name is \"3Dconnexion device\". macOS lists the same device as \"SpaceMouse Wireless BT\".\n\n### What I expect\n\nThe name that the device gives itself. A device of another vendor already gets that.\n\n### Proposal\n\nKeep the table first, then use the device's own product string, and use \"3Dconnexion device\" only when it gives none. ADR 0002 describes the present choice, so that line changes too.\n\nI saw this in a trial build for #2414. I have a small change ready.\n\nFieldCraft 0.11.0 on macOS 27.3.\n",
