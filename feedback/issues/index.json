@@ -1,5 +1,17 @@
 [
   {
+    "number": 2446,
+    "title": "Settings › 3D Mouse: an unlisted 3Dconnexion device shows a general name",
+    "body": "Settings › 3D Mouse shows \"3Dconnexion device\" for a 3Dconnexion 3D mouse whose product id is not in FieldCraft's table, also when the device gives a name itself.\n\n### Steps\n\n1. Connect a 3Dconnexion 3D mouse that is not in the table of `crates/spacemouse-hid/src/ids.rs`. Mine is 256f:c63a, over Bluetooth.\n2. Look at the device in Settings › 3D Mouse.\n\n### What happens\n\nThe name is \"3Dconnexion device\". macOS lists the same device as \"SpaceMouse Wireless BT\".\n\n### What I expect\n\nThe name that the device gives itself. A device of another vendor already gets that.\n\n### Proposal\n\nKeep the table first, then use the device's own product string, and use \"3Dconnexion device\" only when it gives none. ADR 0002 describes the present choice, so that line changes too.\n\nI saw this in a trial build for #2414. I have a small change ready.\n\nFieldCraft 0.11.0 on macOS 27.3.\n",
+    "state": "open",
+    "updated_at": "2027-01-02T07:54:24Z",
+    "labels": [
+      "needs-triage"
+    ],
+    "assignees": [],
+    "url": "https://github.com/tangency-labs/fieldcraft/issues/2446"
+  },
+  {
     "number": 2444,
     "title": "Electrothermal feedback: distinguish a fixed-current winding from a fixed-voltage winding",
     "body": "### Current behaviour\n\n#1888 proposes one-way DC losses and #1905 addresses driven wall losses. Changing the temperature can change the resistance and therefore the next heat load. Reusing the cold loss leaves that loop open.\n\n### What you need and why\n\nI want to compare the temperature of a winding under two drive conditions that dissipate the same power when cold. Keep a single pass available for comparison.\n\n### Expected behaviour\n\nStart with a temperature-dependent resistor and a thermal resistance to ambient. Record current or voltage control, electrical and thermal states, transferred watts and residuals. Accept a coupled result only when the temperatures and powers agree within stated tolerances. Preserve the last accepted state on failure.\n\nTake R = 1 Ω × (1 + 0.004 ΔT/K), with ΔT measured from ambient, and a thermal resistance of 5 K/W. At 2 A or 2 V the cold power is 4 W, giving a one-pass rise of 20 K.\n\n- At fixed current, ΔT = 20 K × (1 + 0.004 ΔT/K), or about 21.739 K.\n- At fixed voltage, ΔT = 20 K / (1 + 0.004 ΔT/K), or about 18.614 K.\n- With constant resistance the two results agree. For a fixed-current case with loop gain at least one, this linear model has no finite nonnegative equilibrium. Report the failed equilibrium and any material range violation. Do not return the last iterate as a converged temperature.\n\nFor the next step keep winding, core and other losses separate by source region and operating point. Reuse #2434 for speed and load definitions. A reversible B–H curve alone cannot provide iron losses.\n\n### References\n\nJoule power I²R or V²/R and the steady thermal balance ΔT = R_th P. See [the heat transfer guide](https://github.com/tangency-labs/fieldcraft/blob/24a0926a928849bde08e708a4ae86954a249a93c/docs/manual/structural/heat-transfer.md) and #1787 for temperature-dependent properties.\n\nPart of #2431. Based on a source review of [develop at 24a0926a92](https://github.com/tangency-labs/fieldcraft/blob/24a0926a928849bde08e708a4ae86954a249a93c/crates/engine/src/cmd/mod.rs). The numerical examples are proposed acceptance checks.\n\n🤖 Generated with ChatGPT Codex",
